@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "data": {
+    "restaurant": {"id": "900102", "name": "Nukkad Rolls", "city": "Kota", "areaName": "Indra Vihar", "cuisines": ["Rolls", "Fast Food"], "avgRating": 4.2, "avgRatingString": "4.2", "totalRatingsString": "1.4K+ ratings", "costForTwoMessage": "₹180 for two", "isOpen": true, "deliveryTime": 25, "slaString": "25-30 mins"},
+    "categories": [
+      { "title": "Rolls", "categoryId": "c201", "totalItems": 4, "hasMoreItems": false, "items": [
+        {"id": "m20101", "name": "Paneer tikka roll", "description": "Smoky tandoori paneer in a flaky wrap.", "price": 85, "inStock": 1, "isVeg": true, "isBestseller": true, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m20102", "name": "Double egg roll", "description": "Two eggs, onions and green chutney in a wrap.", "price": 70, "inStock": 1, "isVeg": false, "rating": "4.2", "hasVariants": false, "hasAddons": false},
+        {"id": "m20103", "name": "Chicken kathi roll", "description": "Spicy chicken tikka in a kathi wrap.", "price": 110, "inStock": 1, "isVeg": false, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m20108", "name": "Schezwan paneer roll", "description": "Spicy schezwan paneer in a flaky wrap.", "price": 95, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Toasts & snacks", "categoryId": "c202", "totalItems": 4, "hasMoreItems": false, "items": [
+        {"id": "m20104", "name": "Cheese corn toast", "description": "Grilled and gooey. Made for late-night study.", "price": 65, "inStock": 1, "isVeg": true, "rating": "4.0", "hasVariants": false, "hasAddons": false},
+        {"id": "m20105", "name": "Peri peri fries", "description": "Crispy fries with peri peri dust.", "price": 60, "inStock": 1, "isVeg": true, "rating": "4.1", "hasVariants": false, "hasAddons": false},
+        {"id": "m20114", "name": "Egg cheese sandwich", "description": "Grilled egg and melted cheese.", "price": 75, "inStock": 1, "isVeg": false, "rating": "4.1", "hasVariants": false, "hasAddons": false},
+        {"id": "m20115", "name": "Chilli garlic bread", "description": "Four slices, buttery with a chilli kick.", "price": 55, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Shakes & coolers", "categoryId": "c203", "totalItems": 4, "hasMoreItems": false, "items": [
+        {"id": "m20106", "name": "Cold coffee", "description": "Thick cold coffee. Late-night fuel.", "price": 60, "inStock": 1, "isVeg": true, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m20107", "name": "Lime soda", "description": "Fizzy and tangy.", "price": 30, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false},
+        {"id": "m20117", "name": "Mango shake", "description": "Thick mango milkshake.", "price": 70, "inStock": 1, "isVeg": true, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m20118", "name": "Lemon iced tea", "description": "Chilled black tea with lemon.", "price": 45, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Noodles, momos & burgers", "categoryId": "c204", "totalItems": 5, "hasMoreItems": false, "items": [
+        {"id": "m20109", "name": "Masala maggi", "description": "Two-minute comfort, made late-night style.", "price": 50, "inStock": 1, "isVeg": true, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m20110", "name": "Veg hakka noodles", "description": "Wok-tossed noodles with crunchy vegetables.", "price": 80, "inStock": 1, "isVeg": true, "rating": "4.1", "hasVariants": false, "hasAddons": false},
+        {"id": "m20111", "name": "Veg momos", "description": "Six steamed momos with red chutney.", "price": 70, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false},
+        {"id": "m20112", "name": "Chicken momos", "description": "Six steamed chicken momos with red chutney.", "price": 95, "inStock": 1, "isVeg": false, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m20113", "name": "Aloo tikki burger", "description": "Crisp potato patty, onion and mint mayo.", "price": 60, "inStock": 1, "isVeg": true, "rating": "4.0", "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Desserts", "categoryId": "c205", "totalItems": 1, "hasMoreItems": false, "items": [
+        {"id": "m20116", "name": "Chocolate brownie", "description": "Fudgy and dark.", "price": 60, "inStock": 1, "isVeg": true, "rating": "4.5", "hasVariants": false, "hasAddons": false}
+      ]}
+    ],
+    "totalCategories": 5, "page": 1, "pageSize": 8, "hasMore": false
+  }
+}

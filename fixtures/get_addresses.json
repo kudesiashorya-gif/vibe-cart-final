@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "data": {
+    "addresses": [
+      {
+        "id": "addr_demo_bits_hostel",
+        "addressLine": "Hostel room, BITS Pilani campus, Pilani, Rajasthan 333031",
+        "phoneNumber": "98XXXXXX10",
+        "addressCategory": "Home",
+        "addressTag": "Hostel"
+      }
+    ],
+    "pagination": { "page": 1, "pageSize": 10, "total": 1, "totalPages": 1, "hasMore": false },
+    "resolution": {
+      "defaultAddressId": "addr_demo_bits_hostel",
+      "resolutionSource": "ranked_saved_address",
+      "needsUserClarification": false,
+      "candidateAddressIds": ["addr_demo_bits_hostel"]
+    }
+  }
+}

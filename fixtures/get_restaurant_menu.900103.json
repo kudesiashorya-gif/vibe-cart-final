@@ -1,0 +1,39 @@
+{
+  "success": true,
+  "data": {
+    "restaurant": {"id": "900103", "name": "Banyan Kitchen", "city": "Kota", "areaName": "Rajeev Gandhi Nagar", "cuisines": ["Healthy Food", "South Indian"], "avgRating": 4.4, "avgRatingString": "4.4", "totalRatingsString": "900+ ratings", "costForTwoMessage": "₹250 for two", "isOpen": true, "deliveryTime": 28, "slaString": "25-30 mins"},
+    "categories": [
+      { "title": "Bowls", "categoryId": "c301", "totalItems": 11, "hasMoreItems": false, "items": [
+        {"id": "m30101", "name": "Sprouts chaat bowl", "description": "High-protein sprouts with tangy chutneys.", "price": 65, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false},
+        {"id": "m30102", "name": "Soya chilli bowl", "description": "Soya chunks tossed in chilli garlic, with rice.", "price": 80, "inStock": 1, "isVeg": true, "rating": "4.1", "hasVariants": false, "hasAddons": false},
+        {"id": "m30103", "name": "Curd rice bowl", "description": "Cool curd rice with a mustard tempering. Comfort in a bowl.", "price": 60, "inStock": 1, "isVeg": true, "isBestseller": true, "rating": "4.5", "hasVariants": false, "hasAddons": false},
+        {"id": "m30104", "name": "Peanut noodle salad", "description": "Cold noodles in a peanut sesame dressing.", "price": 75, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false},
+        {"id": "m30105", "name": "Egg curry rice", "description": "Two eggs in a home-style curry, with rice.", "price": 80, "inStock": 1, "isVeg": false, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m30106", "name": "Tandoori chicken rice", "description": "Tandoori chicken over masala rice.", "price": 135, "inStock": 1, "isVeg": false, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m30107", "name": "Thali of the day", "description": "Mini or full thali.", "price": 120, "inStock": 1, "isVeg": true, "hasVariants": true, "hasAddons": false},
+        {"id": "m30108", "name": "Moong dal khichdi", "description": "Sold out for today.", "price": 70, "inStock": 0, "isVeg": true, "hasVariants": false, "hasAddons": false},
+        {"id": "m30111", "name": "Lemon rice bowl", "description": "Tangy rice with curry leaves.", "price": 65, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false},
+        {"id": "m30112", "name": "Palak paneer rice", "description": "High-protein paneer in spinach gravy, with rice.", "price": 99, "inStock": 1, "isVeg": true, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m30113", "name": "Grilled chicken rice", "description": "Lean grilled chicken over herbed rice.", "price": 140, "inStock": 1, "isVeg": false, "rating": "4.3", "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Desserts", "categoryId": "c302", "totalItems": 3, "hasMoreItems": false, "items": [
+        {"id": "m30109", "name": "Banana walnut bread", "description": "Moist banana bread with walnuts.", "price": 45, "inStock": 1, "isVeg": true, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m30119", "name": "Almond date ladoo", "description": "Two ladoos, no added sugar.", "price": 35, "inStock": 1, "isVeg": true, "rating": "4.3", "hasVariants": false, "hasAddons": false},
+        {"id": "m30120", "name": "Fruit salad", "description": "Seasonal cut fruit with lime.", "price": 50, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Drinks", "categoryId": "c303", "totalItems": 3, "hasMoreItems": false, "items": [
+        {"id": "m30110", "name": "Jaggery lemonade", "description": "Lemonade sweetened with jaggery.", "price": 35, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false},
+        {"id": "m30121", "name": "Filter coffee", "description": "Strong South Indian filter coffee, served warm.", "price": 30, "inStock": 1, "isVeg": true, "rating": "4.6", "hasVariants": false, "hasAddons": false},
+        {"id": "m30122", "name": "Watermelon juice", "description": "Fresh, no sugar.", "price": 50, "inStock": 1, "isVeg": true, "hasVariants": false, "hasAddons": false}
+      ]},
+      { "title": "Dosas & breakfast", "categoryId": "c304", "totalItems": 5, "hasMoreItems": false, "items": [
+        {"id": "m30114", "name": "Masala dosa", "description": "Crisp dosa with potato filling and chutney.", "price": 80, "inStock": 1, "isVeg": true, "rating": "4.5", "hasVariants": false, "hasAddons": false},
+        {"id": "m30115", "name": "Veg uttapam", "description": "Soft uttapam topped with onion and tomato.", "price": 75, "inStock": 1, "isVeg": true, "rating": "4.2", "hasVariants": false, "hasAddons": false},
+        {"id": "m30116", "name": "Idli sambar", "description": "Three idlis in warm sambar.", "price": 55, "inStock": 1, "isVeg": true, "rating": "4.4", "hasVariants": false, "hasAddons": false},
+        {"id": "m30117", "name": "Vegetable upma", "description": "Light semolina upma with vegetables.", "price": 50, "inStock": 1, "isVeg": true, "rating": "4.0", "hasVariants": false, "hasAddons": false},
+        {"id": "m30118", "name": "Egg white omelette", "description": "Three egg whites with peppers.", "price": 75, "inStock": 1, "isVeg": false, "rating": "4.1", "hasVariants": false, "hasAddons": false}
+      ]}
+    ],
+    "totalCategories": 4, "page": 1, "pageSize": 8, "hasMore": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "_readme": "Provenance and wiring for the demo fixtures. 'recorded' maps a fixture file name to the date it was captured from Swiggy MCP (leave a file out to label it as sample data). 'search_restaurants' maps a location key (a saved addressId, or geo:<town>) to search_restaurants.<name>.json. After editing anything in this folder run: node server/embed-fixtures.mjs",
+  "recorded": {},
+  "search_restaurants": {
+    "addr_demo_bits_hostel": "pilani",
+    "geo:pilani": "pilani",
+    "geo:kota": "kota"
+  }
+}

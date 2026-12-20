@@ -1,0 +1,5 @@
+{
+  "_sample": "Reference only. Demo mode never calls place_food_order; this shows the Cash/COD response shape from the docs.",
+  "success": true,
+  "data": { "orderId": "DEMO-000000", "status": "CONFIRMED", "normalizedStatus": "success", "items": [{ "item_id": "m10101", "name": "Rajma rice bowl", "quantity": 1, "total": 79 }], "restaurantName": "Talwandi Dhaba", "restaurantAddress": "Talwandi", "totalAmount": 149, "estimatedDelivery": "25 mins", "deliveryAddress": "Sample address" }
+}

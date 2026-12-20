@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibe Cart: Log in</title>
+<meta name="claude:search" content="Log-in page of the Vibe Cart student food-ordering concept: verify a college email for a proposed Student Pass, pick a delivery location and check whether Swiggy delivers there, with a waitlist if not. Sample data only.">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<script src="assets/fixtures.js"></script>
+<script src="assets/pricing.js"></script>
+<script src="assets/app.js"></script>
+<script>
+// Log in: verify a college email for the Student Pass, then pick where the food should come.
+// Swiggy MCP: get_addresses, then search_restaurants as a coverage check.
+{
+function college(email){const m=/^[^\s@]+@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(email.trim());if(!m)return null;const dom=m[1].toLowerCase();
+ for(const k in COLLEGES)if(dom==k||dom.endsWith('.'+k))return {name:COLLEGES[k][0],dom,geo:COLLEGES[k][1]||null};
+ return /\.(ac\.in|edu\.in|edu)$/.test(dom)?{name:dom,dom,geo:null,generic:true}:null}
+function locs(){const a=(S.addrs||[]).map(x=>({key:x.id,addressId:x.id,label:esc(x.addressTag||x.addressCategory||'Saved address'),line:esc(x.addressLine||''),pickup:'your campus gate',kind:'Saved on Swiggy'}));
+ const g=S.col?.geo;if(g)a.push({key:'geo:'+g.town.toLowerCase(),label:esc(S.col.name)+' main gate',line:'Campus delivery point, approx. location',lat:g.lat,lng:g.lng,town:g.town,pickup:'the main gate',kind:'Campus point'});
+ a.push({...CLUSTER,kind:'Student cluster'});return a}
+const loadAddrs=()=>task('addrs',async alive=>{const r=await swiggy.getAddresses();if(!alive())return;S.addrs=r.data.addresses||[];S.defAddr=r.data.resolution?.defaultAddressId||null});
+const checkCov=l=>task('cov',async alive=>{const r=await swiggy.searchRestaurants(l,'thali','cov');if(!alive())return;const a=r.data.restaurants||[];S.cov[l.key]={n:a.length,open:a.filter(x=>x.availabilityStatus=='OPEN').length}});
+const toMain=()=>{S.s=1;go('index.html');return 'nav'};
+
+function view(){
+ if(S.st=='email')return `<h2>Who's ordering?</h2><p>Verify your college email to get a Student Pass <span class="prop">Proposed</span></p>${liveBanner()}
+ <form class="fld" data-f="send" novalidate><label for="em"><b>College email</b></label><input id="em" type="email" autocomplete="off" inputmode="email" placeholder="name@pilani.bits-pilani.ac.in" value="${esc(S.email)}" aria-describedby="emh">
+ <small id="emh" class="${S.err?.key=='em'?'':'soft'}" ${S.err?.key=='em'?'role="alert" style="color:var(--acc);font-weight:700"':''}>${S.err?.key=='em'?esc(S.err.msg):'Demo: no email is actually sent.'}</small>
+ <button type="button" class="main" id="send" data-a="send">Send code</button></form>
+ <button class="linkbtn" id="skip" data-a="skip">Skip for now and pick a vibe</button>
+ <small class="soft">Coaching students in Kota or Mukherjee Nagar without a college email could verify with an institute ID instead <span class="prop">Proposed</span></small>`;
+ if(S.st=='code')return `<h2>Enter the 4-digit code</h2><p>We sent it to <b>${esc(S.email)}</b>.</p>
+ <form class="fld" data-f="verify" novalidate><label for="code"><b>Code</b></label><input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" value="${esc(S.code)}" aria-describedby="ch"><small id="ch" class="soft">Demo: any 4 digits work.</small>
+ <button type="button" class="main" id="verify" data-a="verify" ${/^\d{4}$/.test(S.code)?'':'disabled'}>Verify</button></form>`;
+ const L=locs(),a=S.address,c=a&&S.cov[a.key];
+ return `<div class="pass"><small>STUDENT PASS <span class="prop">Proposed</span></small><h3>${esc(S.student.college)}</h3><span class="ok-badge">✓ Verified student</span><small>${esc(S.student.email)}</small>
+ <ul><li>₹0 platform fee <span class="prop">Proposed</span></li><li>Free delivery till 8 pm on campus orders <span class="prop">Proposed</span></li></ul></div>
+ ${liveBanner()}<h2 style="font-size:23px">Where should the food come?</h2>
+ ${S.ld=='addrs'?sk(56)+sk(56):`<div class="locs">${L.map((l,i)=>`<button id="l${i}" data-a="loc" data-i="${i}" aria-pressed="${a?.key==l.key}" ${S.ld?'disabled':''}><span class="lbl">${l.kind}</span><b>${l.label}</b><small class="soft">${l.line}</small></button>`).join('')}</div>`}
+ ${S.err&&S.err.key!='em'?errBox():''}
+ ${S.ld=='cov'?`<div class="box" aria-busy="true"><b>Checking if Swiggy delivers here…</b>${sk(18)}</div>`:''}
+ ${c&&!S.ld?(c.n?`<div class="box good"><h3>✓ Swiggy delivers here</h3><p>${c.n} restaurants near ${esc(place())}, ${c.open} open now.</p><button class="main" id="cont" data-a="cont">Continue to today's vibe</button></div>`
+ :`<div class="box warn"><h3>Swiggy doesn't deliver here yet</h3><p><code>search_restaurants</code> found 0 restaurants for ${esc(place())}.</p>
+ <p><b>The demand is there:</b> thousands of students live on this campus and travel to the nearest town to eat out. <span class="prop">Sample</span></p>
+ <p><b>Hub and spoke:</b> make the main gate a spoke. Riders from the nearest hub town bring batched orders to one drop point, so a single trip serves many orders. <span class="prop">Proposed</span></p>
+ ${S.wait[a.key]?'<p><b>✓ You\'re on the waitlist.</b> 1,248 students from this campus have joined so far. <span class="prop">Sample</span></p>':'<button id="wl" data-a="wl">Join the waitlist to bring Swiggy to campus</button>'}
+ <button class="main" id="kota" data-a="kota">See it work in Kota, a served student cluster</button></div>`):''}
+ <small class="soft">Student Pass would launch first in student clusters like Kota and Mukherjee Nagar, and campus towns like Pilani.</small>`}
+
+page({title:'Log in',lead:'Verify you\'re a student and choose where your food should come. Then pick today\'s vibe and swipe through dishes.',
+ step:()=>0,view,
+ A:{send:()=>{const c=college(S.email);if(!c){S.err={key:'em',msg:'Use your college email. It ends in .ac.in, .edu.in or .edu.'};return}S.err=null;S.col=c;S.st='code';S.code='';return 1},
+  verify:()=>{if(!/^\d{4}$/.test(S.code))return;S.student={email:S.email.trim(),college:S.col.name,verified:true};S.st='pass';S.address=null;loadAddrs();return 1},
+  loc:i=>{const l=locs()[i];S.address=l;S.err=null;if(!S.cov[l.key])checkCov(l)},wl:()=>{S.wait[S.address.key]=true},
+  kota:()=>{S.address=locs().find(l=>l.key==CLUSTER.key);if(!S.cov[CLUSTER.key])checkCov(S.address)},
+  cont:toMain,skip:toMain},
+ input:t=>{if(t.id=='em')S.email=t.value;if(t.id=='code'){t.value=t.value.replace(/\D/g,'').slice(0,4);S.code=t.value;$('#verify').disabled=!/^\d{4}$/.test(S.code)}},
+ back:()=>{if(S.st=='code')S.st='email';else if(S.st=='pass'){S.st='code';S.student=null;S.address=null}else return toMain()},
+ retry:k=>{if(k=='addrs')loadAddrs();else if(k=='cov'&&S.address)checkCov(S.address);else draw()},
+ restart:()=>go('login.html'),
+ key:e=>{if(e.key=='Enter'&&(e.target.id=='em'||e.target.id=='code')){e.preventDefault();const b=$(e.target.id=='em'?'#send':'#verify');if(b&&!b.disabled)b.click()}}, // Enter works without a form submit (blocked in sandboxed viewers)
+ start:()=>{if(S.st=='pass'&&!S.student)S.st='email';if(S.st=='pass'&&!S.addrs)loadAddrs()}});
+}
+</script>
+</body>
+</html>

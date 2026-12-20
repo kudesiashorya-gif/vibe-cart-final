@@ -1,0 +1,5 @@
+{
+  "_sample": "Reference only. Demo mode never calls track_food_order; this shows the response shape from the docs.",
+  "success": true,
+  "data": { "orders": [{ "orderId": "DEMO-000000", "title": "Order confirmed", "subtitle": "Talwandi Dhaba is preparing your food", "etaText": "25 mins", "orderStatus": "CONFIRMED", "progressPercentage": "20" }] }
+}

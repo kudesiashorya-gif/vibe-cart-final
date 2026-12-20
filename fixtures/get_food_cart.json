@@ -1,0 +1,20 @@
+{
+  "_sample": "Demo mode keeps delivery_charge from this file and rebuilds items, item_total, taxes_and_charges and to_pay for the cart the user chose. taxes_and_charges = GST (gstRate x item_total) + platformFee. Both values are samples, not Swiggy figures.",
+  "_demo": { "platformFee": 10, "gstRate": 0.05 },
+  "success": true,
+  "data": {
+    "data": {
+      "cart_id": "demo-cart-0001",
+      "restaurant": { "id": "900101", "name": "Talwandi Dhaba", "area": "Talwandi", "deliverySubtitle": "20-25 mins" },
+      "items": [
+        { "menu_item_id": "m10101", "name": "Rajma rice bowl", "quantity": 1, "is_veg": true, "subtotal": 79, "total": 79, "final_price": 79, "in_stock": true },
+        { "menu_item_id": "m10107", "name": "Masala chai", "quantity": 1, "is_veg": true, "subtotal": 20, "total": 20, "final_price": 20, "in_stock": true }
+      ],
+      "item_count": 2,
+      "pricing": { "item_total": 99, "delivery_charge": 35, "taxes_and_charges": 15, "to_pay": 149 },
+      "offers": { "coupon_applied": null, "coupon_discount": 0, "free_delivery_applied": false }
+    },
+    "addressId": "addr_demo_bits_hostel",
+    "availablePaymentMethods": ["Cash", "UPI"]
+  }
+}

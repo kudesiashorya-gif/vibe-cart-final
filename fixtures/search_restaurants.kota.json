@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "data": {
+    "restaurants": [
+      { "id": "900101", "name": "Talwandi Dhaba", "cuisines": ["North Indian", "Home-style"], "avgRating": 4.3, "totalRatings": "2.1K+", "costForTwo": "₹200 for two", "areaName": "Talwandi", "distanceKm": 0.9, "deliveryTimeMinutes": 22, "deliveryTimeRange": "20-25 mins", "veg": false, "availabilityStatus": "OPEN" },
+      { "id": "900102", "name": "Nukkad Rolls", "cuisines": ["Rolls", "Fast Food"], "avgRating": 4.2, "totalRatings": "1.4K+", "costForTwo": "₹180 for two", "areaName": "Indra Vihar", "distanceKm": 1.4, "deliveryTimeMinutes": 25, "deliveryTimeRange": "25-30 mins", "veg": false, "offer": "20% off up to ₹50", "availabilityStatus": "OPEN" },
+      { "id": "900103", "name": "Banyan Kitchen", "cuisines": ["Healthy Food", "South Indian"], "avgRating": 4.4, "totalRatings": "900+", "costForTwo": "₹250 for two", "areaName": "Rajeev Gandhi Nagar", "distanceKm": 1.9, "deliveryTimeMinutes": 28, "deliveryTimeRange": "25-30 mins", "veg": false, "availabilityStatus": "OPEN" },
+      { "id": "900104", "name": "Royal Spice Lounge", "cuisines": ["Mughlai", "North Indian"], "avgRating": 3.7, "totalRatings": "300+", "costForTwo": "₹700 for two", "areaName": "Nayapura", "distanceKm": 6.8, "deliveryTimeMinutes": 48, "deliveryTimeRange": "45-50 mins", "veg": false, "availabilityStatus": "OPEN" },
+      { "id": "900105", "name": "Midnight Maggi Point", "cuisines": ["Snacks", "Beverages"], "avgRating": 4.1, "totalRatings": "600+", "costForTwo": "₹150 for two", "areaName": "Talwandi", "distanceKm": 0.6, "deliveryTimeMinutes": 18, "veg": true, "availabilityStatus": "CLOSED", "nextOpenTime": "Opens at 10 pm" }
+    ],
+    "dishes": [],
+    "query": "thali",
+    "totalRestaurants": 5,
+    "hasMore": false
+  }
+}

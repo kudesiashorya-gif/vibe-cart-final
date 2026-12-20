@@ -1,0 +1,164 @@
+{
+ "success": true,
+ "data": {
+  "restaurant": {
+   "id": "900104",
+   "name": "Royal Spice Lounge",
+   "city": "Kota",
+   "areaName": "Nayapura",
+   "cuisines": [
+    "Mughlai",
+    "North Indian"
+   ],
+   "avgRating": 3.7,
+   "avgRatingString": "3.7",
+   "totalRatingsString": "300+ ratings",
+   "costForTwoMessage": "₹700 for two",
+   "isOpen": true,
+   "deliveryTime": 48,
+   "slaString": "45-50 mins"
+  },
+  "categories": [
+   {
+    "title": "Biryani & mains",
+    "categoryId": "c401",
+    "totalItems": 6,
+    "hasMoreItems": false,
+    "items": [
+     {
+      "id": "m40101",
+      "name": "Paneer tikka biryani",
+      "description": "Dum biryani with smoky paneer tikka. Rich and spicy.",
+      "price": 160,
+      "inStock": 1,
+      "isVeg": true,
+      "isBestseller": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40102",
+      "name": "Chicken dum biryani",
+      "description": "Slow-cooked Hyderabadi-style biryani.",
+      "price": 190,
+      "inStock": 1,
+      "isVeg": false,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40103",
+      "name": "Dal makhani with butter naan",
+      "description": "Creamy black dal, two butter naans.",
+      "price": 150,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40104",
+      "name": "Mutton seekh kebab roll",
+      "description": "Spicy seekh kebab in a rumali wrap.",
+      "price": 170,
+      "inStock": 1,
+      "isVeg": false,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40105",
+      "name": "Shahi paneer with laccha paratha",
+      "description": "Creamy cashew gravy, one laccha paratha.",
+      "price": 175,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40106",
+      "name": "Egg biryani",
+      "description": "Biryani with two masala eggs.",
+      "price": 140,
+      "inStock": 1,
+      "isVeg": false,
+      "hasVariants": false,
+      "hasAddons": false
+     }
+    ]
+   },
+   {
+    "title": "Sides & desserts",
+    "categoryId": "c402",
+    "totalItems": 3,
+    "hasMoreItems": false,
+    "items": [
+     {
+      "id": "m40201",
+      "name": "Burani raita",
+      "description": "Garlic curd raita.",
+      "price": 45,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40202",
+      "name": "Onion salad",
+      "description": "Fresh onion, lemon and chilli.",
+      "price": 25,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40203",
+      "name": "Kesar phirni",
+      "description": "Chilled saffron rice pudding.",
+      "price": 60,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     }
+    ]
+   },
+   {
+    "title": "Drinks",
+    "categoryId": "c403",
+    "totalItems": 2,
+    "hasMoreItems": false,
+    "items": [
+     {
+      "id": "m40301",
+      "name": "Salted lassi",
+      "description": "Chilled salted lassi.",
+      "price": 50,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     },
+     {
+      "id": "m40302",
+      "name": "Rooh afza sherbet",
+      "description": "Rose sherbet with ice.",
+      "price": 40,
+      "inStock": 1,
+      "isVeg": true,
+      "hasVariants": false,
+      "hasAddons": false
+     }
+    ]
+   }
+  ],
+  "totalCategories": 3,
+  "page": 1,
+  "pageSize": 8,
+  "hasMore": false
+ },
+ "_note": "Sample data, not recorded from Swiggy."
+}

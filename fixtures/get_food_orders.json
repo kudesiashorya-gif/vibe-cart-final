@@ -1,0 +1,341 @@
+{
+ "_sample": "Invented order history for the demo, not a real person's orders. Field names follow Swiggy's get_food_orders docs.",
+ "success": true,
+ "data": {
+  "orders": [
+   {
+    "orderId": "demo-past-11",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "124",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles, 1 x Masala chai",
+    "orderedTime": "2026-12-18 23:40",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        },
+        {
+         "menu_item_id": "m10107",
+         "name": "Masala chai",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-10",
+    "restaurantId": "900103",
+    "restaurantName": "Banyan Kitchen",
+    "orderTotal": "109",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Curd rice bowl",
+    "orderedTime": "2026-12-16 21:05",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m30103",
+         "name": "Curd rice bowl",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-09",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "124",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles, 1 x Masala chai",
+    "orderedTime": "2026-12-14 23:15",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        },
+        {
+         "menu_item_id": "m10107",
+         "name": "Masala chai",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-08",
+    "restaurantId": "900102",
+    "restaurantName": "Nukkad Rolls",
+    "orderTotal": "134",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Paneer tikka roll",
+    "orderedTime": "2026-12-12 20:30",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m20101",
+         "name": "Paneer tikka roll",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-07",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "124",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles, 1 x Masala chai",
+    "orderedTime": "2026-12-10 00:20",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        },
+        {
+         "menu_item_id": "m10107",
+         "name": "Masala chai",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-06",
+    "restaurantId": "900103",
+    "restaurantName": "Banyan Kitchen",
+    "orderTotal": "109",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Curd rice bowl",
+    "orderedTime": "2026-12-07 13:10",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m30103",
+         "name": "Curd rice bowl",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-05",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "104",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles",
+    "orderedTime": "2026-12-05 23:50",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-04",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "124",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles, 1 x Masala chai",
+    "orderedTime": "2026-12-02 22:45",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        },
+        {
+         "menu_item_id": "m10107",
+         "name": "Masala chai",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-03",
+    "restaurantId": "900102",
+    "restaurantName": "Nukkad Rolls",
+    "orderTotal": "134",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Paneer tikka roll",
+    "orderedTime": "2026-11-29 20:10",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m20101",
+         "name": "Paneer tikka roll",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-02",
+    "restaurantId": "900103",
+    "restaurantName": "Banyan Kitchen",
+    "orderTotal": "109",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Curd rice bowl",
+    "orderedTime": "2026-11-26 13:30",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m30103",
+         "name": "Curd rice bowl",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "orderId": "demo-past-01",
+    "restaurantId": "900101",
+    "restaurantName": "Talwandi Dhaba",
+    "orderTotal": "124",
+    "orderStatus": "DELIVERED",
+    "orderType": "REGULAR",
+    "orderedItems": "1 x Masala noodles, 1 x Masala chai",
+    "orderedTime": "2026-11-23 23:30",
+    "isActiveOrder": false,
+    "actions": [
+     {
+      "type": "REORDER",
+      "priority": 1,
+      "title": "Reorder",
+      "isEnabled": true,
+      "reorderMeta": {
+       "orderItems": [
+        {
+         "menu_item_id": "m10106",
+         "name": "Masala noodles",
+         "quantity": 1
+        },
+        {
+         "menu_item_id": "m10107",
+         "name": "Masala chai",
+         "quantity": 1
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

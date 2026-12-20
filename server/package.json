@@ -1,0 +1,19 @@
+{
+  "name": "vibe-cart-server",
+  "version": "1.0.0",
+  "description": "Live-mode backend for the Vibe Cart prototype: signs in to Swiggy MCP and proxies tool calls",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "embed": "node embed-fixtures.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

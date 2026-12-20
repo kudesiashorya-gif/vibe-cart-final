@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "data": {
+    "restaurants": [],
+    "dishes": [],
+    "query": "thali",
+    "totalRestaurants": 0,
+    "hasMore": false
+  }
+}

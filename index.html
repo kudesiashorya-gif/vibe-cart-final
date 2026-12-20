@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibe Cart</title>
+<meta name="claude:search" content="Student concept for ordering food on Swiggy: describe how you feel or pick today's vibe, then swipe through main dishes from one restaurant at a time, with a restaurant chip to switch, how many people nearby ordered each dish, a neighbour's comment and free delivery till 8 pm. Stop any time with I'm good to go. A side panel logs each Swiggy MCP tool call. Sample data; not an official Swiggy product.">
+<link rel="stylesheet" href="assets/app.css">
+<script>{const p={'#login':'login.html','#checkout':'checkout.html','#done':'done.html'}[location.hash];if(p)location.replace(p)}</script>
+</head>
+<body>
+<script src="assets/fixtures.js"></script>
+<script src="assets/pricing.js"></script>
+<script src="assets/app.js"></script>
+<script>
+// Main page: how you feel (free text) and/or today's vibe → swipe main dishes, one restaurant at a time
+// (the chip above the card switches restaurant) → pick your mains → checkout.html adds what goes with them.
+// Swiggy MCP: search_restaurants → get_restaurant_menu ×4, get_food_orders (your usuals).
+{
+const D=i=>S.D[i];
+
+// ---- "Tell us how you feel". Demo mode: simple word rules on the phone. Live mode: Claude reads it on the local server
+// (server/mood.js), and these rules are the fallback if that isn't set up or fails ----
+const MOOD=[['night',/\b(tired|sleepy|exhausted|late|night|deadline|assignments?|exams?|study\w*|all.?nighter|[1-4] ?am|awake|cramming)\b/i,'Late night'],
+ ['cosy',/\b(rain\w*|pouring|cold|chilly|cozy|cosy|sick|ill|fever|sad|low|down|lonely|blanket|monsoon|winter)\b/i,'Comfort'],
+ ['home',/\b(homesick|home|miss\w*|mom|mum|maa|ghar|light|healthy|stomach|upset|simple)\b/i,'Home food'],
+ ['cheap',/\b(broke|cheap|budget|money|poor|month.?end|end of (the )?month|saving|save)\b/i,'Cheap'],
+ ['treat',/\b(celebrat\w*|happy|party|treat|birthday|won|win|date|reward|passed|results?|great day)\b/i,'Treat'],
+ ['bold',/\b(spicy|bored|boring|craving|adventur\w*|angry|stress\w*|chatpata)\b/i,'Spicy'],
+ ['gym',/\b(gym|workout|protein|leg day|running|sore|gains|fitness)\b/i,'Protein']];
+const KEYOF={night:'night',cosy:'rain',home:'home',cheap:'coin',treat:'star',bold:'star',gym:'gym'}; // mood tag → search query (VQ)
+function readMood(t){t=t.trim();if(!t)return null;const hit=MOOD.filter(([,re])=>re.test(t));
+ return {tags:hit.map(m=>m[0]),labels:hit.map(m=>m[2]),veg:/\b(veg|vegetarian|no meat)\b/i.test(t)&&!/non.?veg/i.test(t),nut:/\b(nuts?|peanuts?|allerg\w*)\b/i.test(t)}}
+const vtags=()=>[...new Set([...(S.mood?.tags||[]),...(S.v!=null?V[S.v][1].split(' '):[])])].join(' ');
+const NAME=Object.fromEntries(MOOD.map(m=>[m[0],m[2]]));
+const vname=()=>S.mood?.label||(S.v!=null?V[S.v][0]:S.mood?.labels.join(' · ')||'Your mood');
+const vquery=()=>S.mood?.tags.length?VQ[KEYOF[S.mood.tags[0]]]:VQ[V[S.v][2]];
+const ready=()=>S.v!=null||!!S.mood?.tags.length||(mode=='live'&&!!S.feel.trim()); // live: Claude may understand what the rules can't
+function moodLine(){const m=S.mood;if(!m)return '';
+ if(m.by=='ai')return `<p class="mood"><span class="soft">Claude read this as${m.label?` “${esc(m.label)}”`:''}:</span> ${[...m.labels,...(m.veg?['Veg only']:[]),...(m.nut?['No nuts']:[])].map(x=>`<span class="tag">${x}</span>`).join(' ')||'<span class="soft">no clear mood</span>'}</p>`;
+ if(!m.tags.length&&!m.veg&&!m.nut)return `<p class="mood soft">${mode=='live'?'The word rules couldn\'t tell a mood from that. Claude will read it when you start.':'We couldn\'t tell a mood from that. Add a word or two, or pick a vibe below.'}</p>`;
+ return `<p class="mood"><span class="soft">${S.aiNote?'Read with word rules ('+esc(S.aiNote)+'):':'We understood:'}</span> ${[...m.labels,...(m.veg?['Veg only']:[]),...(m.nut?['No nuts']:[])].map(x=>`<span class="tag">${x}</span>`).join(' ')}</p>`}
+
+// ---- scoring ----
+const has=(d,s)=>s.split(' ').filter(x=>x&&d.tags.includes(x)).length;
+const friends=d=>S.grp?F.filter(f=>has(d,f[1])).length:0;
+const score=d=>2*has(d,vtags())+d.cnt/40+friends(d)*.8+(d.past?1:0);
+const avail=r=>S.D.filter(d=>d.r==r&&d.role=='main'&&fits(d)&&each(d.p)<=S.bud);
+const fit=r=>{const a=avail(r).filter(d=>!S.seen[d.id]).map(score).sort((x,y)=>y-x).slice(0,3);return a.length?a.reduce((x,y)=>x+y,0)/a.length:-1};
+const best=r=>avail(r).sort((a,b)=>score(b)-score(a))[0];
+const others=()=>S.R.map((_,r)=>r).filter(r=>r!=S.cr);
+const suggest=()=>others().filter(r=>fit(r)>=0).sort((a,b)=>fit(b)-fit(a))[0];
+
+// Deal up to 8 main dishes from the current restaurant: best fits for the mood first, with some randomness. Never one you've seen.
+function deal(){let c=avail(S.cr).filter(d=>!S.seen[d.id]);if(!c.length){avail(S.cr).forEach(d=>delete S.seen[d.id]);c=avail(S.cr)}
+ S.deck=c.map(d=>({d,z:score(d)+Math.random()*1.5})).sort((a,b)=>b.z-a.z).slice(0,DECK).map(x=>x.d.id);S.deck.forEach(i=>S.seen[i]=1);S.i=0;if(!S.hist.length){S.t0=Date.now();S.t1=0}}
+const switchTo=r=>{S.cr=r;S.rsOpen=false;deal()};
+
+// ---- neighbourhood signals on each card. Sample data for a proposed feature: Swiggy MCP has no such tool today ----
+const SAY={night:['Saved my 2 am assignment.','Exactly what a late night needs.','Still hot when it reached the hostel.'],cosy:['Tastes like a rainy evening at home.','Warm, filling, no regrets.'],
+ treat:['Worth every rupee.','Ordered it twice this week.'],cheap:['A full meal under budget. Rare.','Best value near campus.'],gym:['Proper protein after leg day.','Filling and not oily.'],
+ home:['Closest thing to home food here.','Simple and homely.'],bold:['Spicy in the best way.','Big flavours, big portion.']};
+function say(d){const h=hash(d.sid+d.r),t=vtags().split(' ').find(x=>d.tags.includes(x))||d.tags.find(x=>SAY[x])||'treat',l=SAY[t]||SAY.treat;
+ return `<p class="quote">“${l[(h>>>4)%l.length]}” <small>${['A student','A hostel neighbour','Someone on your street','A first-year'][(h>>>9)%4]} in ${esc(place())} · Sample</small></p>`}
+const goes=d=>{const p=pairs(d).slice(0,2);return p.length?'Goes well with '+p.map(x=>x.n.toLowerCase()).join(' or '):''};
+// The restaurant is on the chip above the card, so the card doesn't repeat it.
+function card(d,cls){const top=cls=='topc';
+ return `<article class="card combo ${cls}" aria-label="${d.n}">${top?'<span class="stamp y" aria-hidden="true">YUM</span><span class="stamp n" aria-hidden="true">NOPE</span>':''}
+ <div class="pic">${art(d)}<span class="free">Free delivery <i>till 8 pm</i></span></div>
+ <div class="body"><p class="tags"><span class="tag">🔥 Ordered by ${nearby(d)} people near you this week <small>· Sample</small></span>${d.past?'<span class="tag new">Your usual</span>':''}</p>
+ <h3>${d.n}</h3><p class="row"><small class="soft">${dd(d)}${S.grp?` · ${friends(d)} of 3 friends · ×4`:''}</small><b>₹${d.p*people()}</b></p>${say(d)}</div></article>`}
+function endCard(){const s=suggest();
+ return `<article class="card combo topc endc" aria-label="Out of dishes here"><div class="body"><h3>Out of dishes here</h3><p>That's every dish at ${S.R[S.cr]} that fits your mood and budget.</p>
+ ${s!=null?`<button class="main" id="endsw" data-a="switch" data-i="${s}">See ${S.R[s]} →</button><small class="soft">${S.rs[s].rating?'★'+S.rs[s].rating+' · ':''}${esc(S.rs[s].eta)} · try the ${best(s).n.toLowerCase()}</small>`:'<p class="soft">No other restaurant nearby has more for this mood.</p>'}
+ ${liked().length?'':'<button id="endback" data-a="tovibe">Change the vibe</button>'}</div></article>`}
+
+// ---- past orders: which menu items you ordered before (get_food_orders). A bonus; if it can't be read, it's skipped ----
+async function pastDishes(){const id=S.address?.addressId||S.defAddr,n={};if(!id)return n;
+ try{const r=await swiggy.pastOrders(id);for(const o of r.data.orders||[]){if(o.isActiveOrder)continue;
+  const ids=new Set((o.actions||[]).flatMap(a=>a.reorderMeta?.orderItems||[]).map(i=>String(i.menu_item_id||i.item_id||'')).filter(Boolean));ids.forEach(i=>n[i]=(n[i]||0)+1)}}catch{}
+ return n}
+// Live mode: ask Claude (through the local server; the key never reaches the page). Any failure → keep the word-rule reading.
+async function aiMood(){S.aiNote='';try{const r=await fetch(BASE+'api/mood',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:S.feel})}),j=await r.json();
+ if(!j.success){S.aiNote=j.error?.code=='no_ai'?'AI not set up on the server':'AI unavailable';return}
+ const d=j.data;S.mood={tags:d.tags,labels:d.tags.map(t=>NAME[t]),veg:d.veg,nut:d.nut,label:d.label,by:'ai'}}catch{S.aiNote='AI unavailable'}}
+const applyMood=()=>{const m=S.mood;if(m?.veg)S.diet=0;if(m?.nut)S.nut=true;if(m?.tags.includes('cheap')&&S.v==null)S.bud=Math.min(S.bud,170)};
+const loadDeck=()=>task('deck',async alive=>{
+ if(mode=='live'&&S.feel.trim()){S.aiBusy=1;draw();await aiMood();S.aiBusy=0;if(!alive())return;if(S.mood?.by!='ai')S.mood=readMood(S.feel)||null}
+ applyMood();if(S.v==null&&!S.mood?.tags.length)fail('We couldn\'t tell a mood from that. Add a few words, or pick a vibe.');
+ const r=await swiggy.searchRestaurants(S.address,vquery(),'deck');if(!alive())return;
+ const top=rank(r.data.restaurants).slice(0,4);if(!top.length)fail(`No restaurants are open near ${place()} right now. Try again later.`);
+ const ms=await Promise.all(top.map(x=>swiggy.getMenu(S.address,x)));if(!alive())return;
+ const had=await pastDishes();if(!alive())return;
+ const nd=[];ms.forEach((m,ri)=>menuItems(m.data).filter(([it])=>usable(it)).forEach(([it,cat])=>nd.push({...toDish(it,ri,nd.length,cat),past:had[it.id]||0})));
+ S.R=top.map(x=>esc(x.name));S.D=nd;S.rs=top.map(x=>({id:String(x.id),name:x.name,rating:x.avgRating||null,eta:x.deliveryTimeRange||(x.deliveryTimeMinutes?x.deliveryTimeMinutes+' min':''),km:x.distanceKm??null}));
+ S.seen={};S.hist=[];S.nudgeOff={};S.deckFor=S.address.key;
+ S.cr=top.map((_,i)=>i).sort((a,b)=>fit(b)-fit(a)+(a-b)*.3)[0]; // start at the best fit for the mood, nudged towards Swiggy's own ranking
+ if(fit(S.cr)<0)fail('No dishes on these menus fit your limits. Try a higher budget or another diet setting.');
+ deal();S.choice=null;S.bill=null;S.paid=null;S.s=2},1);
+
+// ---- swiping. Every swipe goes into S.hist, so likes carry across restaurants ----
+let busy=false;
+const liked=()=>[...new Set(S.hist.filter(h=>h[1]=='y').map(h=>h[0]))];
+const passStreak=()=>{let n=0;for(let k=S.hist.length-1;k>=0&&S.hist[k][1]=='n'&&D(S.hist[k][0]).r==S.cr;k--)n++;return n};
+const nudge=()=>S.i<S.deck.length&&passStreak()>=3&&!S.nudgeOff[S.cr]?suggest():undefined;
+function finish(){S.s=3;S.rsOpen=false;S.t1=S.t1||Date.now();const l=liked(),here=l.filter(i=>D(i).r==S.cr);S.sel={};
+ (here.length?here:l.length?l.filter(i=>D(i).r==D(l[0]).r):[fallback()[0]]).forEach(i=>S.sel[i]=1)}
+function swipe(a){if(S.s!=2||busy||S.i>=S.deck.length)return;const c=$('.topc');if(!c)return;busy=true;c.classList.remove('drag');const st=c.querySelector('.stamp.'+a);if(st)st.style.opacity=1;
+ c.style.transform=a=='u'?'translateY(-120%)':`translateX(${a=='y'?130:-130}%) rotate(${a=='y'?14:-14}deg)`;
+ setTimeout(()=>{busy=false;if(S.s!=2)return;S.hist.push([S.deck[S.i],a]);S.i++;draw()},190)}
+function drag(){const c=$('.topc:not(.endc)');if(!c)return;let x,y,on=false;const sy=c.querySelector('.stamp.y'),sn=c.querySelector('.stamp.n');
+ const reset=()=>{c.classList.remove('drag');c.style.transform='';sy.style.opacity=sn.style.opacity=0};
+ c.onpointerdown=e=>{if(busy)return;on=true;x=e.clientX;y=e.clientY;c.setPointerCapture(e.pointerId);c.classList.add('drag')};
+ c.onpointermove=e=>{if(!on)return;const dx=e.clientX-x;c.style.transform=`translate(${dx}px,${e.clientY-y}px) rotate(${dx/18}deg)`;sy.style.opacity=Math.max(0,Math.min(1,dx/90));sn.style.opacity=Math.max(0,Math.min(1,-dx/90))};
+ c.onpointerup=e=>{if(!on)return;on=false;const dx=e.clientX-x,dy=e.clientY-y;if(Math.abs(dx)>80&&Math.abs(dx)>=Math.abs(dy))swipe(dx>0?'y':'n');else if(dy<-80)swipe('u');else reset()};
+ c.onpointercancel=()=>{on=false;reset()}}
+
+// ---- the restaurant chip and its bottom sheet ----
+const chip=()=>{const r=S.rs[S.cr];return `<button class="rchip" id="rchip" data-a="rsheet" aria-haspopup="dialog" aria-expanded="${!!S.rsOpen}"><span aria-hidden="true">🍽</span><b>${S.R[S.cr]}</b>${r.rating?`<span class="soft">★${r.rating}</span>`:''}<span class="car" aria-hidden="true">▾</span><span class="vh">Change restaurant</span></button>`};
+function bsheet(){const list=[S.cr,...others()];
+ return `<div class="shade" data-a="rclose"></div><section class="bsheet" role="dialog" aria-modal="true" aria-labelledby="bsT"><header><h3 id="bsT">Restaurants for ${esc(vname())}</h3><button id="bsX" data-a="rclose">Close</button></header>
+ ${list.map(r=>{const x=S.rs[r],b=best(r),now=r==S.cr;return `<button class="rest${now?' now':''}" id="rs${r}" data-a="switch" data-i="${r}" ${now||!b?'disabled':''}>${b?art(b):'<span></span>'}<span><b>${S.R[r]}</b><small>${x.rating?'★'+x.rating+' · ':''}${esc(x.eta)}${x.km!=null?' · '+x.km+' km':''}</small>
+ <small class="soft">${now?'Now showing':b?`Try: ${b.n} · ₹${b.p*people()}`:'Nothing here fits your budget and diet'}</small></span></button>`}).join('')}
+ <small class="soft">Switching deals new cards. Dishes you said yes to stay in your picks.</small></section>`}
+
+// ---- your picks. Swiggy delivers from one restaurant per order, so picks are grouped by restaurant ----
+const fallback=()=>{const pass=new Set(S.hist.filter(h=>h[1]=='n').map(h=>h[0])),rest=S.deck.filter(i=>!pass.has(i));return (rest.length?rest:S.deck).slice().sort((a,b)=>score(D(b))-score(D(a))).slice(0,3)};
+function groups(){const l=liked(),list=l.length?l:fallback(),g={};list.forEach(i=>(g[D(i).r]=g[D(i).r]||[]).push(i));return {g:Object.entries(g),liked:!!l.length}}
+const choose=r=>{const mains=Object.keys(S.sel).map(Number).filter(i=>S.sel[i]&&D(i).r==r);if(!mains.length)return;
+ S.choice={key:'',r,mains,ids:mains,adds:null,n:nearby(D(mains[0]))};S.t1=S.t1||Date.now();S.bill=null;S.paid=null;S.order=null;S.track=null;S.conf=false;S.ack=false;S.pay=null;S.slot=0;go('checkout.html');return 'nav'};
+
+function view(){
+ if(S.s==1)return `<h2>What's the vibe today?</h2>${passLine()}${liveBanner()}
+ <div class="fld"><label for="feel"><b>Tell us how you feel</b> <small class="soft">optional</small></label>
+ <textarea id="feel" rows="3" maxlength="300" placeholder="Exam tomorrow, it's pouring outside and I'm almost broke…">${esc(S.feel)}</textarea>
+ <div id="moodOut" aria-live="polite">${moodLine()}</div>${mode=='live'?'<small class="soft">Live mode: Claude reads this on your local server when you start. If it isn\'t set up, simple word rules are used.</small>':'<small class="soft">Demo mode reads this on your phone with simple word rules. In live mode, Claude reads it.</small>'}</div>
+ <p class="soft or">${S.mood?.tags.length?'Add a vibe too, if you like':'Or pick a vibe'}</p>
+ <div class="vibes">${V.map((v,i)=>`<button id="v${i}" data-a="v" data-i="${i}" aria-pressed="${S.v===i}"><svg viewBox="0 0 160 66" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${VA[v[2]]}</svg><span>${v[0]}</span></button>`).join('')}</div>
+ ${seg('g',['Just me','With 3 friends'],S.grp?1:0)}${S.grp?'<small class="soft">Sample friends: Asha, Kabir and Dev. Asha is vegetarian, so the dishes stay veg.</small>':seg('d',['Veg','Veg + egg','Everything'],S.diet)}
+ <div><label class="row" for="bud"><span>Budget${S.grp?' per person':''}, with delivery and fees</span><b id="bv">₹${S.bud}</b></label><input id="bud" type="range" min="150" max="350" step="10" value="${S.bud}"></div>
+ <label class="chk"><input id="nut" type="checkbox" ${S.nut?'checked':''}>No nuts</label>${errBox()}
+ ${S.ld=='deck'?`<button class="main" disabled aria-busy="true">${S.aiBusy?'Claude is reading how you feel…':`Finding dishes near ${esc(place())}…`}</button>`:`<button class="main" id="go" data-a="go" ${ready()?'':'disabled'}>Start swiping</button>`}`;
+ if(S.s==2){const end=S.i>=S.deck.length,a=end?null:D(S.deck[S.i]),b=!end&&S.deck[S.i+1]!=null?D(S.deck[S.i+1]):null,n=liked().length,sg=nudge();
+  return `<p class="row vline"><b>${esc(vname())}</b><span>${end?'All '+S.deck.length+' seen':`Dish ${S.i+1}/${S.deck.length}`}</span></p>${chip()}
+ <div class="deck combos" id="deck">${end?endCard():(b?card(b,'under'):'')+card(a,'topc')}</div>
+ ${sg!=null?`<div class="nudge" role="status"><button id="nudge" data-a="switch" data-i="${sg}">Not feeling it? Try <b>${S.R[sg]}</b> →</button><button class="x" id="nudgeX" data-a="nudgeX" aria-label="Dismiss">×</button></div>`:''}
+ <div class="acts"><button id="n" data-a="sw" data-i="n" ${end?'disabled':''}>No</button><button id="u" data-a="sw" data-i="u" ${end?'disabled':''}>Not today</button><button id="y" class="yes" data-a="sw" data-i="y" ${end?'disabled':''}>Yes</button></div>
+ <div class="acts two"><button id="undo" data-a="undo" ${S.i?'':'disabled'}>Undo</button><button id="done" class="${n?'main':''}" data-a="done" ${n?'':'disabled'}>${n?`I'm good to go (${n})`:'I\'m good to go'}</button></div>
+ ${S.rsOpen?bsheet():''}`}
+ const {g,liked:lk}=groups(),many=g.length>1;
+ return `<h2>${lk?'Your picks':'Closest to your vibe'}</h2><p class="soft">${lk?'Keep the ones you want. We\'ll add what goes well with them at checkout.':'You passed on everything, so here are the nearest matches. Or deal new dishes.'}</p>
+ ${many?'<div class="box"><b>These come from different restaurants.</b><p>Swiggy delivers one restaurant per order, so order from one of them.</p></div>':''}
+ ${g.map(([r,ids])=>{const on=ids.filter(i=>S.sel[i]),p=on.reduce((x,i)=>x+D(i).p,0)*people();return `<article class="cart pick"><header style="background:${D(ids[0]).g}">${art(D(ids[0]))}<div><h3>${S.R[r]}</h3><small>${ids.length} dish${ids.length==1?'':'es'} you liked</small></div></header>
+ <div class="in">${ids.map(i=>{const d=D(i);return `<label class="it chk"><input type="checkbox" id="s${i}" data-sel="${i}" ${S.sel[i]?'checked':''}><span><b>${people()>1?'4 × ':''}${d.n}</b><small class="soft">${dd(d)}${d.past?' · your usual':''}</small><small class="soft">${goes(d)}</small></span><b>₹${d.p*people()}</b></label>`}).join('')}
+ <p class="row tot"><span>${on.length} main${on.length==1?'':'s'}</span><span>₹${p}</span></p>
+ ${on.length?`<button class="main" id="pk${r}" data-a="pick" data-i="${r}">${many?`Order from ${S.R[r]}`:'Continue to checkout'}</button>`:`<button id="sw${r}" data-a="pickr" data-i="${r}">Switch to ${S.R[r]}</button>`}</div></article>`}).join('')}
+ <button id="more" data-a="more">Keep swiping</button>`}
+
+page({title:'Today\'s vibe',lead:'Say how you feel or pick a vibe, then swipe through main dishes, one restaurant at a time: how many people near you ordered each one, what they said, and free delivery till 8 pm. Stop whenever you\'re ready.',
+ step:()=>S.s,view,
+ A:{v:i=>{S.v=S.v===i?null:i;if(S.v==3)S.bud=150},g:i=>{S.grp=!!i},d:i=>{S.diet=i},
+  go:()=>{loadDeck()},
+  undo:()=>{if(S.i&&!busy&&S.hist.length&&S.hist.at(-1)[0]==S.deck[S.i-1]){S.hist.pop();S.i--}},
+  done:()=>{if(liked().length&&!busy){finish();return 1}},pick:r=>choose(r),
+  pickr:r=>{S.sel={};groups().g.find(([k])=>+k==r)[1].forEach(i=>S.sel[i]=1)},
+  rsheet:()=>{S.rsOpen=!S.rsOpen},rclose:()=>{S.rsOpen=false;setTimeout(()=>$('#rchip')?.focus())},
+  switch:r=>{switchTo(r);return 1},nudgeX:()=>{S.nudgeOff[S.cr]=1},tovibe:()=>{S.s=1;S.rsOpen=false;return 1},
+  more:()=>{S.s=2;if(S.i>=S.deck.length){const s=suggest();if(s!=null)switchTo(s);else deal()}return 1}},
+ click:b=>{if(b.dataset.a=='sw'){swipe(b.dataset.i);return true}},
+ change:t=>{if(t.dataset.sel!=null){const i=+t.dataset.sel,r=D(i).r;S.sel[i]=t.checked;if(t.checked)for(const k in S.sel)if(D(+k).r!=r)delete S.sel[k];draw()}},
+ input:t=>{if(t.id=='feel'){S.feel=t.value;S.mood=readMood(t.value);S.aiNote='';$('#moodOut').innerHTML=moodLine();const g=$('#go');if(g)g.disabled=!ready()}
+  if(t.id=='bud'){S.bud=+t.value;$('#bv').textContent='₹'+S.bud}if(t.id=='nut')S.nut=t.checked},
+ key:e=>{if(S.rsOpen&&e.key=='Escape'){S.rsOpen=false;draw();$('#rchip')?.focus();return}
+  if(e.target.matches?.('input,textarea')||S.rsOpen)return;const a={ArrowRight:'y',ArrowLeft:'n',ArrowUp:'u'}[e.key];if(a&&S.s==2){e.preventDefault();if(!e.repeat)swipe(a)}},
+ back:()=>{if(busy)return;if(S.rsOpen)S.rsOpen=false;else if(S.s==3){S.s=2;S.t1=0}else if(S.s==2)S.s=1;else{go('login.html');return 'nav'}},
+ retry:k=>{if(k=='deck')loadDeck();else draw()},
+ log:()=>{const n=k=>S.hist.filter(h=>h[1]==k).map(h=>D(h[0])?.n).join(', ')||'Nothing yet';return [['Delivering to',esc(place())],['Mood',S.D.length||S.feel?esc(vname()):'Not set'],['Time taken',secs()],['Said yes to',n('y')],['Passed on',n('n')]]},
+ after:()=>{if(S.s==2){drag();if(S.rsOpen)$('#bsX')?.focus()}},
+ start:()=>{if(!S.address)S.address={...CLUSTER,kind:'Student cluster'};S.sel=S.sel||{};S.hist=S.hist||[];S.nudgeOff=S.nudgeOff||{};
+  if(![1,2,3].includes(S.s)||!S.D.length||!S.deck.length||!ready()||S.deckFor!=S.address.key||!S.rs[S.cr]||S.deck.some(i=>typeof i!='number'||!S.D[i]))S.s=1}});
+}
+</script>
+</body>
+</html>
