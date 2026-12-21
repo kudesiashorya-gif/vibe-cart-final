@@ -1,0 +1,25 @@
+{
+  "_sample": "Sample in the shape of Swiggy MCP's get_payment_options response (PaymentOptionsView). Demo mode fills paymentAmount and addressId from the demo cart.",
+  "success": true,
+  "data": {
+    "platforms": {
+      "mobile": { "groupName": "Pay by any UPI app", "methods": [
+        { "id": "gpay", "displayName": "Google Pay", "kind": "intent", "enabled": true },
+        { "id": "phonepe", "displayName": "PhonePe", "kind": "intent", "enabled": true },
+        { "id": "paytm", "displayName": "Paytm", "kind": "intent", "enabled": true }
+      ] }
+    },
+    "cod": { "available": true, "id": "Cash", "displayName": "Cash on delivery" },
+    "swiggyMoney": { "available": false, "id": "SwiggyPay", "displayName": "Swiggy Money" },
+    "agenticPaymentEligible": true,
+    "allMethods": [
+      { "id": "Cash", "groupName": "Cash", "displayName": "Cash on delivery", "enabled": true },
+      { "id": "gpay", "groupName": "UPI", "displayName": "Google Pay", "kind": "intent", "enabled": true },
+      { "id": "phonepe", "groupName": "UPI", "displayName": "PhonePe", "kind": "intent", "enabled": true },
+      { "id": "paytm", "groupName": "UPI", "displayName": "Paytm", "kind": "intent", "enabled": true }
+    ],
+    "paymentAmount": null,
+    "addressId": null,
+    "placeOrderToolName": "place_food_order"
+  }
+}

@@ -123,6 +123,21 @@ const TOOLS = {
     if (!str(a.query)) bad('query is required');
     return { query: a.query, ...(location(a) || bad('addressId or latitude/longitude is required')) };
   },
+  search_menu: a => {
+    if (!str(a.query)) bad('query is required');
+    return { query: a.query, ...(location(a) || {}), ...(a.vegFilter === 1 ? { vegFilter: 1 } : {}),
+      ...(str(a.restaurantIdOfAddedItem) ? { restaurantIdOfAddedItem: a.restaurantIdOfAddedItem } : {}), ...(num(a.offset) ? { offset: a.offset } : {}) };
+  },
+  create_address: a => {
+    const req = ['fullAddress', 'addressLine', 'city', 'postalCode', 'userName', 'userPhone'];
+    for (const k of req) if (!str(a[k])) bad(`${k} is required`);
+    if (!/^\d{10}$/.test(a.userPhone)) bad('userPhone must be 10 digits');
+    if (!/^\d{6}$/.test(a.postalCode)) bad('postalCode must be 6 digits');
+    if (!['HOME', 'WORK', 'OFFICE', 'FRIENDS_AND_FAMILY', 'OTHER'].includes(a.addressCategory)) bad('addressCategory is not valid');
+    return { fullAddress: a.fullAddress, addressLine: a.addressLine, addressLine2: typeof a.addressLine2 === 'string' ? a.addressLine2.slice(0, 199) : '',
+      city: a.city, postalCode: a.postalCode, addressCategory: a.addressCategory, userName: a.userName, userPhone: a.userPhone,
+      ...(str(a.addressTag) ? { addressTag: a.addressTag } : {}), ...(num(a.latitude) && num(a.longitude) ? { latitude: a.latitude, longitude: a.longitude } : {}) };
+  },
   get_restaurant_menu: a => {
     if (!str(a.restaurantId)) bad('restaurantId is required');
     return { restaurantId: a.restaurantId, ...(location(a) || bad('addressId or latitude/longitude is required')),
@@ -142,6 +157,16 @@ const TOOLS = {
     return { restaurantId: a.restaurantId, cartItems, ...(str(a.restaurantName) ? { restaurantName: a.restaurantName } : {}),
       ...(location(a) || bad('addressId or latitude/longitude is required')) };
   },
+  flush_food_cart: () => ({}),
+  fetch_food_coupons: a => {
+    if (!str(a.restaurantId) || !str(a.addressId)) bad('restaurantId and addressId are required');
+    return { restaurantId: a.restaurantId, addressId: a.addressId, ...(str(a.couponCode) ? { couponCode: a.couponCode } : {}) };
+  },
+  apply_food_coupon: a => {
+    if (!str(a.couponCode) || !str(a.addressId)) bad('couponCode and addressId are required');
+    return { couponCode: a.couponCode, addressId: a.addressId };
+  },
+  get_payment_options: a => (str(a.addressId) ? { addressId: a.addressId } : {}),
   get_food_cart: a => {
     if (!str(a.addressId)) bad('addressId is required');
     return { addressId: a.addressId, ...(str(a.restaurantName) ? { restaurantName: a.restaurantName } : {}) };
@@ -153,6 +178,8 @@ const TOOLS = {
     return { addressId: a.addressId, paymentMethod: a.paymentMethod };
   },
   track_food_order: a => (str(a.orderId) ? { orderId: a.orderId } : {}),
+  get_food_order_details: a => (str(a.orderId) ? { orderId: a.orderId } : bad('orderId is required')),
+  get_food_delivery_status: a => (str(a.orderId) ? { orderId: a.orderId } : bad('orderId is required')),
 };
 
 async function runTool(name, body) {

@@ -12,13 +12,22 @@
 <script src="assets/pricing.js"></script>
 <script src="assets/app.js"></script>
 <script>
-// Done: the confirmation ticket. For a real order (live mode only): track_food_order, refreshed at most every 10 seconds.
+// Done: the confirmation ticket. For a real order (live mode only): get_food_order_details once, then track_food_order and
+// get_food_delivery_status, refreshed no faster than every 10 seconds (or Swiggy's pollIntervalSec, if longer). "Try another vibe"
+// empties the Swiggy cart this app filled (flush_food_cart) when nothing was ordered.
 {
 const D=i=>S.D[i];
-const track=()=>{if(!S.order?.orderId||Date.now()-S.trackAt<10000)return;task('track',async alive=>{const t=await swiggy.trackOrder(S.order.orderId);if(!alive())return;S.track=(t.data.orders||[])[0]||null;S.trackAt=Date.now();setTimeout(draw,10100)})};
-const HOW=[['real','Saved addresses and coverage check','<code>get_addresses</code>, <code>search_restaurants</code>'],['real','Restaurants and menus for the vibe','<code>search_restaurants</code> → <code>get_restaurant_menu</code> ×3'],
+const gap=()=>Math.max(10000,(S.eta?.pollIntervalSec||0)*1000);
+const track=()=>{if(!S.order?.orderId||Date.now()-S.trackAt<gap()||S.eta?.delivered||S.eta?.cancelled)return;task('track',async alive=>{const id=S.order.orderId;
+ if(!S.details){try{S.details=(await swiggy.orderDetails(id)).data.order||null}catch{}if(!alive())return}
+ const t=await swiggy.trackOrder(id);if(!alive())return;S.track=(t.data.orders||[])[0]||null;
+ if(!S.eta?.disabled){try{S.eta=(await swiggy.deliveryStatus(id)).data}catch{}if(!alive())return} // live ETA; if it's off for the account, track_food_order alone
+ S.trackAt=Date.now();setTimeout(draw,gap()+100)})};
+const etaLine=()=>{const e=S.eta;if(!e||e.disabled)return '';if(e.delivered)return '<p><b>Delivered.</b></p>';if(e.cancelled)return '<p><b>Cancelled.</b></p>';
+ const mins=e.deliveryBy&&e.serverNow?Math.max(0,Math.round((e.deliveryBy-e.serverNow)/60000)):null;return `<p>${e.etaText?esc(e.etaText):mins!=null?'About '+mins+' min away':esc(e.statusText||'')}</p>`};
+const HOW=[['real','Saved addresses and coverage check','<code>get_addresses</code>, <code>search_restaurants</code>'],['real','Restaurants, dishes and menus for the vibe','<code>search_restaurants</code> + <code>search_menu</code> → <code>get_restaurant_menu</code> ×4'],
  ['real','Your usual dishes','<code>get_food_orders</code>'],['','Dishes for the vibe, and what goes well with them','Our rules, run on the phone: vibe tags, budget, diet, pairing (paratha → raita), one restaurant per cart'],
- ['real','Real cart, bill and payment methods','<code>update_food_cart</code> → <code>get_food_cart</code>'],['real','Real order and tracking (live mode, off by default)','<code>place_food_order</code> → <code>track_food_order</code>'],
+ ['real','Real cart and bill','<code>update_food_cart</code> → <code>get_food_cart</code>'],['real','Offers and payment methods for the cart','<code>fetch_food_coupons</code> → <code>apply_food_coupon</code>, <code>get_payment_options</code>'],['real','Real order and tracking (live mode, off by default)','<code>place_food_order</code> → <code>get_food_order_details</code>, <code>track_food_order</code>, <code>get_food_delivery_status</code>'],['real','Saving a campus pickup point as your address','<code>create_address</code>'],['real','Starting over with a clean cart','<code>flush_food_cart</code>'],
  ['','Understanding how you feel from free text','Live mode: Claude on the local server. Demo mode and fallback: word rules on the phone'],['prop2','Student Pass (college email, ₹0 platform fee)','Proposed. Swiggy has no student tool yet.'],['prop2','Free delivery till 8 pm','Proposed, applied on top of Swiggy\'s bill'],['prop2','Delivery price after 8 pm, set by our pricing model','Proposed. Runs on the server in live mode; only the price is shown'],
  ['prop2','"Ordered by N people near you" and neighbourhood comments','Sample data for a proposed neighbourhood feed'],['prop2','Waitlist for campuses Swiggy doesn\'t serve','Proposed, feeds hub-and-spoke expansion']];
 
@@ -27,8 +36,8 @@ function view(){const P=S.paid,c=S.choice;if(!P||!c||!c.ids.every(i=>D(i)))retur
  return `<h2>${P.real?'Order placed on Swiggy':'Order confirmed'}</h2>
  <div class="ticket"><span>${P.real?'Real Swiggy order':'Demo order · nothing was charged'}</span><strong>${P.real?esc(S.order?.orderId||'—'):'4827'}</strong><b>${S.R[c.r]}</b><span>${items}</span><b>${rs(P.total)} · ${esc(P.method)}</b><span>Arriving ${P.real?'at Swiggy\'s normal time':'by '+esc(P.slot)} · ${esc(S.address?.label||place())}</span></div>
  <div class="box good"><b>Choosing took ${secs()}${P.saved>0?` · ${rs(P.saved)} saved`:''} · Student Pass ${S.student?'verified':'not used'}</b></div>
- ${P.real?`<div class="box">${S.track?`<p><b>${esc(S.track.orderStatus||S.track.title||'')}</b> ${esc(S.track.subtitle||'')} ${S.track.etaText?'ETA '+esc(S.track.etaText):''}</p>`:'<p>Waiting for the first status from Swiggy.</p>'}
- <button id="trk" data-a="track" ${Date.now()-S.trackAt<10000||S.ld?'disabled':''}>Refresh status</button><small class="soft">Delivered at Swiggy's normal price. Our delivery prices and the Student Pass are proposals and don't apply to real orders.</small>${errBox(false)}</div>`
+ ${P.real?`<div class="box">${S.track?`<p><b>${esc(S.track.orderStatus||S.track.title||'')}</b> ${esc(S.track.subtitle||'')} ${S.track.etaText?'ETA '+esc(S.track.etaText):''}</p>`:'<p>Waiting for the first status from Swiggy.</p>'}${etaLine()}${S.details?`<small class="soft">${esc(S.details.restaurant_name||'')} · ${esc(S.details.payment_method||'')} · ₹${esc(S.details.order_total??'')}</small>`:''}
+ <button id="trk" data-a="track" ${Date.now()-S.trackAt<gap()||S.ld?'disabled':''}>Refresh status</button><small class="soft">Delivered at Swiggy's normal price. Our delivery prices and the Student Pass are proposals and don't apply to real orders.</small>${errBox(false)}</div>`
  :`<p class="soft">This is the end of the demo. No order was placed and nothing was paid.</p>`}
  <details class="how2"><summary>How Swiggy MCP powers this</summary><div class="how">${HOW.map(([k,a,b])=>`<div class="${k}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>
  <p class="soft"><small>Live calls go to Swiggy's official MCP Food server, <code>mcp.swiggy.com/food</code>, through a small local server that keeps the sign-in token. ${mode=='live'?'This session is live.':'This session uses demo data shaped like its responses.'}</small></p></details>
@@ -36,7 +45,7 @@ function view(){const P=S.paid,c=S.choice;if(!P||!c||!c.ids.every(i=>D(i)))retur
 
 page({title:'Done',lead:'Your food is on its way. See how long choosing took and what you saved.',
  step:()=>5,view,noBack:()=>true,
- A:{track,new:()=>{Object.assign(S,{s:1,deck:[],i:0,sw:{},seen:{},hist:[],rsOpen:false,nudgeOff:{},t0:0,t1:0,choice:null,bill:null,paid:null,conf:false,ack:false,order:null,track:null});go('index.html');return 'nav'}},
+ A:{track,new:()=>{if(mode=='live'&&!S.paid?.real&&S.cartRest)swiggy.flushCart().catch(()=>{});Object.assign(S,{cartRest:null,details:null,eta:null,s:1,deck:[],i:0,sw:{},seen:{},hist:[],rsOpen:false,nudgeOff:{},t0:0,t1:0,choice:null,bill:null,paid:null,conf:false,ack:false,order:null,track:null});go('index.html');return 'nav'}},
  retry:k=>{if(k=='track')track();else draw()},
  log:()=>[['Combo',S.choice&&S.D.length?S.choice.ids.map(i=>D(i)?.n).join(' + '):'None'],['Time to decide',secs()],['Paid',S.paid?rs(S.paid.total)+' · '+esc(S.paid.method):'—']],
  start:()=>{if(S.order?.orderId&&!S.track){S.trackAt=0;track()}}});

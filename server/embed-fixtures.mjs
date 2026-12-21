@@ -24,6 +24,8 @@ const fx = {
   get_addresses: wrap('get_addresses.json'),
   get_food_orders: wrap('get_food_orders.json'),
   get_food_cart: wrap('get_food_cart.json'),
+  fetch_food_coupons: wrap('fetch_food_coupons.json'),
+  get_payment_options: wrap('get_payment_options.json'),
   search_restaurants: {},
   get_restaurant_menu: {},
 };

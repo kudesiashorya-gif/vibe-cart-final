@@ -71,7 +71,7 @@ const KEY='vibecart.v2';
 const blank=()=>({mode:'demo',fallback:false,mcp:[],
  st:'email',email:'',code:'',col:null,student:null,addrs:null,defAddr:null,address:null,cov:{},wait:{},          // login.html
  s:1,v:null,diet:0,nut:false,bud:200,grp:false,R:[],D:[],rs:[],deck:[],i:0,sw:{},seen:{},hist:[],sel:{},cr:0,feel:'',mood:null,rsOpen:false,nudgeOff:{},t0:0,t1:0,choice:null,   // index.html
- carts3:null,reLeft:3,reroll:0,bill:null,slot:0,pay:null,conf:false,ack:false,paid:null,order:null,track:null,trackAt:0});                        // checkout + done
+ carts3:null,reLeft:3,reroll:0,cartRest:null,details:null,eta:null,newAddr:null,bill:null,slot:0,pay:null,conf:false,ack:false,paid:null,order:null,track:null,trackAt:0});                        // checkout + done
 let S=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return blank()}})();
 S.ld='';S.err=null;S.live=null;
 const qs=new URLSearchParams(location.search);
@@ -109,7 +109,7 @@ const recorded=f=>{const d=f&&FX.meta?.recorded?.[f];return d?'Recorded '+d:'Dem
 function demo(tool,a){
  const clone=x=>JSON.parse(JSON.stringify(x));
  if(tool=='get_addresses')return [clone(FX.get_addresses),FX.get_addresses._file];
- if(tool=='search_restaurants'){const key=a.addressId||'geo:'+(S.address?.town||'').toLowerCase(),f=FX.search_restaurants?.[key]||fail('No sample response for this address. Pick another.');const o=clone(f);o.data.query=a.query;return [o,f._file]}
+ if(tool=='search_restaurants'){const geo='geo:'+(S.address?.town||'').toLowerCase(),f=FX.search_restaurants?.[a.addressId]||FX.search_restaurants?.[geo]||fail('No sample response for this address. Pick another.');const o=clone(f);o.data.query=a.query;return [o,f._file]}
  if(tool=='get_restaurant_menu'){const f=FX.get_restaurant_menu?.[a.restaurantId]||fail('No sample menu for restaurant '+a.restaurantId);return [clone(f),f._file]}
  if(tool=='get_food_orders'){if(!FX.get_food_orders)fail('No sample order history');return [clone(FX.get_food_orders),FX.get_food_orders._file]}
  if(tool=='update_food_cart'){const t=FX.get_food_cart,cfg=t._demo||{platformFee:10,gstRate:.05},rest=S.rs.find(x=>x.id==a.restaurantId)||{};
@@ -118,7 +118,24 @@ function demo(tool,a){
   S.demoCart={cart_id:'demo-cart-'+(1000+seq),restaurant:{id:a.restaurantId,name:a.restaurantName||rest.name},items,item_count:items.length,pricing:{item_total:it,delivery_charge:del,taxes_and_charges:tax,to_pay:it+del+tax},offers:{coupon_applied:null,coupon_discount:0,free_delivery_applied:false}};
   return [{success:true,data:{data:clone(S.demoCart),statusCode:0}},'simulated']}
  if(tool=='get_food_cart'){const t=FX.get_food_cart;return [{success:true,data:{data:clone(S.demoCart||t.data.data),addressId:a.addressId,availablePaymentMethods:t.data.availablePaymentMethods}},'simulated']}
+ if(tool=='search_menu'){const words=(SYN[a.query]||a.query).split('|'),out=[];
+  for(const [rid,f] of Object.entries(FX.get_restaurant_menu||{})){const m=f.data,rn=m.restaurant?.name||rid;
+   if(a.restaurantIdOfAddedItem&&a.restaurantIdOfAddedItem!=rid)continue;
+   for(const [it] of menuItems(m))if(words.some(w=>new RegExp('\\b'+w,'i').test(it.name))&&(!a.vegFilter||it.isVeg))out.push({menu_item_id:it.id,name:it.name,price:it.price,isVeg:it.isVeg,inStock:it.inStock!==false,restaurant_id:rid,restaurant_name:rn,isBestseller:!!it.isBestseller,hasVariants:!!it.hasVariants})}
+  return [{success:true,data:{items:out.slice(0,20),query:a.query,totalItems:out.length,hasMore:false}},'simulated']}
+ if(tool=='create_address')return [{success:true,data:{addressId:'demo-addr-'+(1000+seq)}},'simulated'];
+ if(tool=='flush_food_cart'){S.demoCart=null;return [{success:true,data:{success:true,statusMessage:'Cart cleared'}},'simulated']}
+ if(tool=='fetch_food_coupons'){const f=FX.fetch_food_coupons||fail('No sample coupons'),o=clone(f),it=S.demoCart?.pricing?.item_total||0;
+  o.data.coupon_sections.forEach(sec=>sec.coupons.forEach(c=>{const r=f._demo?.rules?.[c.id];if(r)c.applicable=it>=r.min}));
+  const all=o.data.coupon_sections.flatMap(x=>x.coupons);o.data.summary={total_coupons:all.length,applicable_coupons:all.filter(c=>c.applicable).length,sections_count:o.data.coupon_sections.length,filter_applied:'COD only'};return [o,f._file]}
+ if(tool=='apply_food_coupon'){const r=FX.fetch_food_coupons?._demo?.rules?.[a.couponCode]||fail('That coupon code is not valid.'),c=S.demoCart||fail('The cart is empty.'),p=c.pricing;
+  if(p.item_total<r.min)fail(`Add ₹${r.min-p.item_total} more to use ${a.couponCode}.`);const d=Math.min(r.max||r.flat||0,r.flat||Math.round(p.item_total*r.pct));
+  c.offers={...c.offers,coupon_applied:a.couponCode,coupon_discount:d};p.coupon_discount=d;p.to_pay=p.item_total+p.delivery_charge+p.taxes_and_charges-d;
+  return [{success:true,data:{cart_id:c.cart_id,result:'applied',pricing:{item_total:p.item_total,delivery_fee:p.delivery_charge,taxes:p.taxes_and_charges,coupon_discount:d,to_pay:p.to_pay},offers:{coupon_applied:a.couponCode,coupon_discount:d},item_count:c.item_count}},'simulated']}
+ if(tool=='get_payment_options'){const f=FX.get_payment_options||fail('No sample payment options');const o=clone(f);o.data.paymentAmount=S.demoCart?String(S.demoCart.pricing.to_pay):null;o.data.addressId=a.addressId;return [o,f._file]}
  fail('Demo mode never places or tracks a real order.')}
+// Demo only: words that a vibe query matches in the sample menus (live mode sends the query to search_menu as is)
+const SYN={thali:'thali|dal|rajma|khichdi|rice',chai:'chai|maggi|noodle|paratha|soup',rolls:'roll|maggi|fries|toast|sandwich',biryani:'biryani|paneer|butter',egg:'egg|paneer|sprouts|soya|chicken'};
 async function live(tool,a){
  let r;try{r=await fetch(BASE+'api/'+tool,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)})}catch{fail('Can’t reach the local server at localhost:8787. Is it running?')}
  const j=await r.json().catch(()=>null);if(!j)fail('The local server sent back something unexpected.');return j}
@@ -138,7 +155,15 @@ const swiggy={
  pastOrders:addressId=>call('get_food_orders',{addressId,orderCount:15},d=>{const n=(d.orders||[]).length;return `${n} past order${n==1?'':'s'}`}),
  addToCart:(l,r,items)=>call('update_food_cart',{restaurantId:r.id,restaurantName:r.name,cartItems:items,...loc(l)},d=>`Added ${items.length} item${items.length==1?'':'s'} from ${(d.data?.restaurant?.name)||r.name}`),
  getCart:(addressId,restaurantName)=>call('get_food_cart',{addressId,restaurantName},d=>{const p=d.data?.pricing;return p?`Item total ₹${p.item_total}, delivery ₹${p.delivery_charge}, taxes & charges ₹${p.taxes_and_charges}, to pay ₹${p.to_pay}; pay by ${(d.availablePaymentMethods||[]).join(' or ')||'?'}`:'Cart has no bill'}),
+ searchMenu:(l,query,veg)=>call('search_menu',{query,...loc(l),...(veg?{vegFilter:1}:{})},d=>{const a=d.items||[],r=new Set(a.map(i=>i.restaurant_id));return `${d.totalItems??a.length} dishes for “${query}” across ${r.size} restaurant${r.size==1?'':'s'}`}),
+ createAddress:a=>call('create_address',a,d=>d.addressId?`Saved address ${d.addressId}`:'Address not saved'),
+ flushCart:()=>call('flush_food_cart',{},d=>d.statusMessage||d.message||'Cart cleared'),
+ coupons:(addressId,restaurantId)=>call('fetch_food_coupons',{addressId,restaurantId},d=>{const s=d.summary||{};return `${s.applicable_coupons??0} of ${s.total_coupons??0} offers apply (${s.filter_applied||'COD only'})`}),
+ applyCoupon:(addressId,couponCode)=>call('apply_food_coupon',{addressId,couponCode},d=>{const o=d.offers||{};return o.coupon_applied&&o.coupon_discount>0?`${o.coupon_applied} applied: ₹${o.coupon_discount} off, to pay ₹${d.pricing?.to_pay}`:'Coupon not applied'}),
+ payOptions:addressId=>call('get_payment_options',{addressId},d=>`${(d.allMethods||[]).length} payment methods; cash ${d.cod?.available?'available':'not available'}`),
  placeOrder:(addressId,paymentMethod)=>call('place_food_order',{addressId,paymentMethod,confirm:true},d=>`Order ${d.orderId||''} ${d.status||''}`.trim()),
+ orderDetails:orderId=>call('get_food_order_details',{orderId},d=>{const o=d.order||{};return `${o.restaurant_name||'Order'} · ${o.order_status||''} · ₹${o.order_total??'?'}`}),
+ deliveryStatus:orderId=>call('get_food_delivery_status',{orderId},d=>d.delivered?'Delivered':d.cancelled?'Cancelled':d.disabled?'Live ETA off for this account':(d.etaText||d.statusText||'No ETA yet')),
  trackOrder:orderId=>call('track_food_order',{orderId},d=>{const o=(d.orders||[])[0];return o?`${o.orderStatus}${o.etaText?', ETA '+o.etaText:''}`:'No active order found'})};
 
 // ---------- MCP panel ----------
@@ -191,7 +216,8 @@ function wire(){const scr=$('#scr'),act=(n,i)=>P.AA[n]?.(i);
  scr.addEventListener('input',e=>P.input?.(e.target));
  scr.addEventListener('change',e=>P.change?.(e.target));
  $('#back').onclick=()=>{if(S.ld)return;S.err=null;const q=P,r=P.back?.();if(r!=='nav'&&P===q)draw(1)};
- $('#restart').onclick=()=>{gen++;const keep={mode,fallback:S.fallback};S={...blank(),...keep,ld:'',err:null,live:S.live};save();P.restart?P.restart():go('index.html')};
+ $('#restart').onclick=()=>{gen++;if(mode=='live'&&S.cartRest&&!S.paid?.real)swiggy.flushCart().catch(()=>{}); // empty the Swiggy cart this app filled
+ const keep={mode,fallback:S.fallback};S={...blank(),...keep,ld:'',err:null,live:S.live};save();P.restart?P.restart():go('index.html')};
  $('#mcpBtn').onclick=()=>sheet(!document.body.classList.contains('sheet'));$('#mcpX').onclick=()=>{sheet(false);$('#mcpBtn').focus()};
  addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('sheet'))return sheet(false);P.key?.(e)});
  addEventListener('hashchange',()=>{const k=location.hash.slice(1)||'index';if(window.VC_PAGES?.[k]&&k!=cur)go(k)});

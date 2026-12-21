@@ -13,7 +13,9 @@
 <script src="assets/app.js"></script>
 <script>
 // Checkout: your mains plus the sides and drinks that go with them, in a real Swiggy cart; the bill, a delivery slot, and how to pay.
-// Swiggy MCP: update_food_cart → get_food_cart. In live mode, with real orders switched on: place_food_order.
+// Swiggy MCP: flush_food_cart (when the restaurant changes) → update_food_cart → get_food_cart → fetch_food_coupons and
+// get_payment_options; apply_food_coupon when the student taps Apply. In live mode, with real orders switched on: place_food_order
+// (and get_food_orders to check whether an order went through if placing fails).
 {
 const C=()=>S.choice,D=i=>S.D[i];
 // How each payment method Swiggy offers for this cart is shown to the student
@@ -24,16 +26,30 @@ const cartAddr=()=>S.address?.addressId||S.defAddr||(mode=='demo'?'demo-address'
 // The cart is your mains plus what was added; any change updates the real Swiggy cart and bill.
 const sync=quiet=>{const c=C();c.ids=[...c.mains,...c.adds];c.key=c.ids.join('-');if(!S.bill||S.bill.key!=c.key)loadBill();else if(!quiet)draw()};
 const loadBill=()=>task('bill',async alive=>{const c=C(),rest=S.rs[c.r],items=c.ids.map(x=>({menu_item_id:D(x).sid,quantity:people()}));
- await swiggy.addToCart(S.address,rest,items);if(!alive())return;const b=await swiggy.getCart(cartAddr(),rest.name);if(!alive())return;
+ // A Swiggy cart holds one restaurant: start clean when the student switches to another one
+ if(S.cartRest&&S.cartRest!=rest.id){await swiggy.flushCart();if(!alive())return}
+ await swiggy.addToCart(S.address,rest,items);if(!alive())return;S.cartRest=rest.id;const b=await swiggy.getCart(cartAddr(),rest.name);if(!alive())return;
  const cart=b.data.data||{};if(!cart.pricing)fail('Swiggy returned the cart without a bill. Try again.');
  const fees=await serverFees(cart.pricing.delivery_charge);if(!alive())return;
- S.bill={key:c.key,pricing:cart.pricing,offers:cart.offers||{},methods:b.data.availablePaymentMethods||[],fees};if(!S.bill.methods.includes(S.pay))S.pay=S.bill.methods[0]||null},1);
+ // Offers and payment methods for this cart. Both are extras: if either call fails, checkout still works.
+ let coupons=[],methods=b.data.availablePaymentMethods||[],upi=[];
+ try{const k=await swiggy.coupons(cartAddr(),rest.id);coupons=(k.data.coupon_sections||[]).flatMap(x=>x.coupons||[]).filter(x=>x.id)}catch{}
+ if(!alive())return;
+ try{const o=(await swiggy.payOptions(cartAddr())).data;upi=(o.platforms?.mobile?.methods||[]).map(m=>m.displayName||m.id).filter(Boolean);
+  const m=[...(o.cod?.available?['Cash']:[]),...(upi.length||(o.allMethods||[]).some(x=>/upi/i.test(x.groupName||x.id||''))?['UPI']:[]),...(o.swiggyMoney?.available?['SwiggyPay']:[])];if(m.length)methods=m}catch{}
+ if(!alive())return;
+ S.bill={key:c.key,pricing:cart.pricing,offers:cart.offers||{},methods,upi,coupons,fees};if(!S.bill.methods.includes(S.pay))S.pay=S.bill.methods[0]||null},1);
+// apply_food_coupon, then get_food_cart again for the new bill. A coupon counts as applied only with a code and a discount above 0.
+const applyC=id=>task('coupon',async alive=>{const rest=S.rs[C().r];const r=await swiggy.applyCoupon(cartAddr(),id);if(!alive())return;
+ const o=r.data.offers||{};if(!(o.coupon_applied&&o.coupon_discount>0))fail(r.data.result||'Swiggy didn\'t apply that coupon to this cart.');
+ const b=await swiggy.getCart(cartAddr(),rest.name);if(!alive())return;const cart=b.data.data||{};if(cart.pricing){S.bill.pricing=cart.pricing;S.bill.offers={...(cart.offers||{}),...o}}});
+const cDisc=()=>{const o=S.bill?.offers||{};return o.coupon_applied&&o.coupon_discount>0?o.coupon_discount:0};
 
 // Our proposals on top of Swiggy's bill: free delivery till 8 pm, a lower delivery price for later slots (set by the
 // pricing model; the student sees only the charge), and with a Student Pass, no platform fee (GST only).
 const fee=i=>S.bill.fees?.[i]??slotFee(i,S.bill.pricing.delivery_charge);
 function money(){const p=S.bill.pricing,free=SLOTS[S.slot][1],gst=Math.round(p.item_total*GST),tax=S.student?Math.min(gst,p.taxes_and_charges):p.taxes_and_charges,
- del=fee(S.slot),total=p.item_total+del+tax;return {p,free,del,tax,total,save:round2(p.to_pay-total)}}
+ del=fee(S.slot),total=p.item_total+del+tax-cDisc();return {p,free,del,tax,total,save:round2(p.to_pay-total)}}
 // Over or under the budget picked on the first screen (per person, with delivery and fees)
 const budTag=t=>{const d=Math.round(t/people()-S.bud),each=people()>1?' per person':'';return d>0?`<span class="bt over">₹${d} over budget${each}</span>`:d<0?`<span class="bt under">₹${-d} under budget${each}</span>`:'<span class="bt under">On budget</span>'};
 // Live mode: the local server prices each slot (POST /api/delivery). If it can't, the same model runs here.
@@ -42,7 +58,11 @@ async function serverFees(solo){if(mode!='live')return null;try{const r=await fe
 
 const placeReal=()=>task('order',async alive=>{if(!/cash|cod/i.test(S.pay||''))fail('Real orders from this prototype are cash on delivery only. Pick Cash on delivery.');
  try{const r=await swiggy.placeOrder(cartAddr(),S.pay);if(!alive())return;S.order=r.data;S.conf=false}
- catch(e){fail(e.message+' Don’t place it again yet: check the Swiggy app first, because the order may have gone through.')}
+ catch(e){// place_food_order is not idempotent: before saying it failed, ask get_food_orders whether an active order exists now
+  let found=null;try{const h=await swiggy.pastOrders(cartAddr());found=(h.data.orders||[]).find(o=>o.isActiveOrder)}catch{}
+  if(!alive())return;
+  if(found){S.order={orderId:found.orderId||found.order_id,status:'placed'};S.conf=false}
+  else fail(e.message+' Don’t place it again yet: check the Swiggy app first, because the order may have gone through.')}
  S.paid={total:S.bill.pricing.to_pay,saved:0,slot:'Swiggy’s normal time',method:payLabel(S.pay)[0],real:true,at:Date.now()};go('done.html')});
 
 // "Also goes well" is always shown, whether or not the budget is used up: first what pairs with your mains, then other
@@ -51,6 +71,10 @@ function alsoGoes(c){const inCart=new Set([...c.mains,...c.adds]),out=[],put=i=>
  c.mains.flatMap(m=>pairs(D(m))).forEach(d=>put(d.id));
  const rest=S.D.filter(d=>d.r==c.r&&fits(d)&&!inCart.has(d.id));rest.filter(d=>d.role!='main').forEach(d=>put(d.id));rest.filter(d=>d.role=='main').forEach(d=>put(d.id));
  return out.slice(0,4)}
+// Offers from fetch_food_coupons (cash-on-delivery coupons only). Apply calls apply_food_coupon.
+function offers(){const cs=S.bill.coupons||[];if(!cs.length)return '';const on=S.bill.offers?.coupon_applied,dis=S.ld?'disabled':'';
+ return `<h3>Offers for this cart</h3><div class="items">${cs.slice(0,3).map((k,i)=>`<div class="it"><span>${esc(k.title||k.id)}<small class="soft">${esc(k.subtitle||k.description||'')}${k.applicable?'':' · not for this cart yet'}</small></span><b></b>${on==k.id&&cDisc()?'<span class="bt under">Applied</span>':`<button class="sm add" id="cp${i}" data-a="coupon" data-i="${i}" ${k.applicable&&!on?dis:'disabled'}>${S.ld=='coupon'?'…':'Apply'}</button>`}</div>`).join('')}</div>
+ <small class="soft">From <code>fetch_food_coupons</code>${mode=='live'?'':' · Sample offers'}</small>${S.err?.key=='coupon'?errBox(false):''}`}
 function view(){const c=C(),n=people();if(!c||!S.D.length)return sk(80);
 // Your mains, then what goes with them: the best match for each main is already added (you can remove it); more suggestions below.
  const goesWith=a=>c.mains.map(D).find(m=>pairs(m).includes(D(a)))?.n||'your order',more=alsoGoes(c),dis=S.ld?'disabled':'';
@@ -65,13 +89,15 @@ function view(){const c=C(),n=people();if(!c||!S.D.length)return sk(80);
  const M=money(),p=M.p,real=mode=='live'&&S.live?.allowRealOrders,cap=p.to_pay>1000;
  return head+`<h3>When should it come?</h3><div class="slots" role="group" aria-label="Delivery slot">${SLOTS.map(([t,f],i)=>`<button id="sl${i}" data-a="slot" data-i="${i}" aria-pressed="${S.slot==i}">${t}<small class="${f?'':'paid'}">${f?'Free delivery':rs(fee(i))+' delivery'}</small><small class="pq">${poolLine(i)}</small></button>`).join('')}</div>
  <small class="soft">Free delivery on orders delivered till 8 pm <span class="prop">Proposed</span>. The number under each slot is how many orders share that ride, yours included · Sample</small>
+ ${offers()}
  <h3>Bill</h3><div class="bl"><span>Item total</span><span class="n">₹${p.item_total}</span>
  <span>Delivery</span><span class="n">${M.free?`<s>₹${p.delivery_charge}</s><b class="z">FREE</b>`:'₹'+M.del}</span>
  <span>Taxes and charges</span><span class="n">${M.tax<p.taxes_and_charges?`<s>₹${p.taxes_and_charges}</s>₹${M.tax}`:'₹'+p.taxes_and_charges}</span>${M.tax<p.taxes_and_charges?'<small>Platform fee waived with your Student Pass. GST only. <span class="prop">Proposed</span></small>':S.student?'':'<small><a href="login.html" data-nav>Log in with a college email</a> to waive the platform fee. <span class="prop">Proposed</span></small>'}
+ ${cDisc()?`<span>Coupon ${esc(S.bill.offers.coupon_applied)}</span><span class="n" style="color:var(--teal);font-weight:800">−₹${cDisc()}</span>`:''}
  <span class="t">To pay ${budTag(M.total)}</span><span class="n t">${rs(M.total)}</span>${M.save>0?`<small style="color:var(--teal);font-weight:800">You save ${rs(M.save)} on Swiggy's bill of ₹${p.to_pay}</small>`:''}${S.grp?`<small>${rs(Math.round(M.total/4))} each for 4 people</small>`:''}</div>
  <small class="soft">Swiggy's bill comes from <code>get_food_cart</code>. Free delivery, the delivery price for later slots and the waived fee are our proposals, applied on top.</small>
- <fieldset class="pays"><legend><h3>Pay with</h3></legend>${S.bill.methods.length?S.bill.methods.map((m,i)=>{const [a,b,ic]=payLabel(m);return `<label class="pay"><input type="radio" name="pay" id="pm${i}" value="${esc(m)}" ${S.pay==m?'checked':''}><b>${esc(a)}</b><small>${esc(b)}</small><span class="ic" aria-hidden="true">${esc(ic)}</span></label>`}).join(''):'<p class="soft">Swiggy offered no payment method for this cart.</p>'}</fieldset>
- <small class="soft">Payment methods are the ones Swiggy offers for this cart (<code>availablePaymentMethods</code>).</small>${errBox(S.err?.key=='bill')}
+ <fieldset class="pays"><legend><h3>Pay with</h3></legend>${S.bill.methods.length?S.bill.methods.map((m,i)=>{const [a,b,ic]=payLabel(m);return `<label class="pay"><input type="radio" name="pay" id="pm${i}" value="${esc(m)}" ${S.pay==m?'checked':''}><b>${esc(a)}</b><small>${esc(m=='UPI'&&S.bill.upi?.length?S.bill.upi.join(', '):b)}</small><span class="ic" aria-hidden="true">${esc(ic)}</span></label>`}).join(''):'<p class="soft">Swiggy offered no payment method for this cart.</p>'}</fieldset>
+ <small class="soft">Payment methods are the ones Swiggy offers for this cart (<code>get_payment_options</code>).</small>${errBox(S.err?.key=='bill')}
  ${S.conf?`<div class="box warn" role="alertdialog" aria-labelledby="ct"><h3 id="ct">Place a real, paid Swiggy order?</h3><p>This places a real order on Swiggy and charges you <b>${rs(p.to_pay)}</b> (cash on delivery), Swiggy's normal price. Our delivery prices and the Student Pass don't apply to real orders.</p><p>Delivered to: <b>${esc(S.address?.line||'')}</b></p>
  <label class="chk"><input id="ack" type="checkbox" ${S.ack?'checked':''}>I understand this places a real, paid order.</label>
  <div class="seg"><button data-a="nconf">Cancel</button><button class="main" id="place" data-a="place" ${S.ack&&!S.ld?'':'disabled'}>${S.ld=='order'?'Placing…':'Place real order'}</button></div></div>`
@@ -80,7 +106,7 @@ function view(){const c=C(),n=people();if(!c||!S.D.length)return sk(80);
 
 page({title:'Checkout',lead:'Your dishes go into a real Swiggy cart, with what goes well with them already added. Remove anything you don\'t want. Pick a delivery slot (free till 8 pm) and how you\'d like to pay.',
  step:()=>4,view,
- A:{slot:i=>{S.slot=i},
+ A:{slot:i=>{S.slot=i},coupon:i=>{const k=S.bill.coupons[i];if(k)applyC(k.id)},
   rmMain:i=>{const c=C();if(c.mains.length>1){c.mains=c.mains.filter(x=>x!=i);c.adds=c.adds.filter(a=>c.mains.some(m=>pairs(D(m)).some(p=>p.id==a)));sync()}},
   rmAdd:i=>{const c=C();c.adds=c.adds.filter(x=>x!=i);sync()},add:i=>{const c=C();if(!c.adds.includes(i))c.adds.push(i);sync()},pay:()=>{const M=money();S.paid={total:M.total,saved:M.save,slot:SLOTS[S.slot][0],method:payLabel(S.pay)[0],real:false,at:Date.now()};S.order=null;S.track=null;go('done.html');return 'nav'},
   real:()=>{S.conf=true;S.ack=false},nconf:()=>{S.conf=false},place:()=>{if(S.ack)placeReal()}},

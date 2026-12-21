@@ -13,7 +13,7 @@
 <script src="assets/app.js"></script>
 <script>
 // Log in: verify a college email for the Student Pass, then pick where the food should come.
-// Swiggy MCP: get_addresses, then search_restaurants as a coverage check.
+// Swiggy MCP: get_addresses, then search_restaurants as a coverage check; create_address to save a campus point or cluster as a real address.
 {
 function college(email){const m=/^[^\s@]+@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(email.trim());if(!m)return null;const dom=m[1].toLowerCase();
  for(const k in COLLEGES)if(dom==k||dom.endsWith('.'+k))return {name:COLLEGES[k][0],dom,geo:COLLEGES[k][1]||null};
@@ -24,7 +24,24 @@ function locs(){const a=(S.addrs||[]).map(x=>({key:x.id,addressId:x.id,label:esc
 const loadAddrs=()=>task('addrs',async alive=>{const r=await swiggy.getAddresses();if(!alive())return;S.addrs=r.data.addresses||[];S.defAddr=r.data.resolution?.defaultAddressId||null});
 const checkCov=l=>task('cov',async alive=>{const r=await swiggy.searchRestaurants(l,'thali','cov');if(!alive())return;const a=r.data.restaurants||[];S.cov[l.key]={n:a.length,open:a.filter(x=>x.availabilityStatus=='OPEN').length}});
 const toMain=()=>{S.s=1;go('index.html');return 'nav'};
+// create_address: save a campus point or student cluster as a real Swiggy address, so the cart, bill and a real order
+// can use an addressId (Swiggy's cart needs one). Only when the student fills in the form and presses Save.
+const NEWA=()=>S.newAddr||(S.newAddr={name:'',phone:'',full:'',city:S.address?.town||'',pin:''});
+const saveAddr=()=>task('save',async alive=>{const f=NEWA(),a=S.address;
+ if(!f.name.trim()||!/^\d{10}$/.test(f.phone)||!f.full.trim()||!f.city.trim()||!/^\d{6}$/.test(f.pin))fail('Fill in your name, a 10-digit phone number, the full address, the city and a 6-digit PIN code.');
+ const r=await swiggy.createAddress({fullAddress:f.full.trim(),addressLine:f.full.trim().split(',')[0],addressLine2:'',city:f.city.trim(),postalCode:f.pin,
+  ...(a.lat?{latitude:a.lat,longitude:a.lng}:{}),addressCategory:'OTHER',addressTag:'Vibe Cart pickup',userName:f.name.trim(),userPhone:f.phone});if(!alive())return;
+ const id=r.data.addressId||fail('Swiggy did not return an address ID.');S.address={...a,addressId:id,kind:'Saved on Swiggy'};S.cov[a.key]&&(S.cov[a.key].saved=id);S.newAddr=null});
 
+function addrForm(){const f=NEWA(),dis=S.ld?'disabled':'';
+ return `<details class="fld" ${S.err?.key=='save'?'open':''}><summary><b>Save this pickup point to your Swiggy account</b> <small class="soft">(needed for a real cart and order)</small></summary>
+ <label for="na"><b>Your name</b></label><input id="na" autocomplete="name" value="${esc(f.name)}">
+ <label for="ph"><b>Phone</b></label><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel-national" value="${esc(f.phone)}">
+ <label for="fa"><b>Full address</b></label><input id="fa" autocomplete="street-address" placeholder="Pickup point, area, city" value="${esc(f.full)}">
+ <label for="ci"><b>City</b></label><input id="ci" autocomplete="address-level2" value="${esc(f.city)}">
+ <label for="pin"><b>PIN code</b></label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" value="${esc(f.pin)}">
+ ${S.err?.key=='save'?`<small role="alert" style="color:var(--acc);font-weight:700">${esc(S.err.msg)}</small>`:'<small class="soft">Saved with Swiggy\'s <code>create_address</code>. Demo: nothing is saved.</small>'}
+ <button type="button" id="saveA" data-a="saveA" ${dis}>${S.ld=='save'?'Saving…':'Save address'}</button></details>`}
 function view(){
  if(S.st=='email')return `<h2>Who's ordering?</h2><p>Verify your college email to get a Student Pass <span class="prop">Proposed</span></p>${liveBanner()}
  <form class="fld" data-f="send" novalidate><label for="em"><b>College email</b></label><input id="em" type="email" autocomplete="off" inputmode="email" placeholder="name@pilani.bits-pilani.ac.in" value="${esc(S.email)}" aria-describedby="emh">
@@ -42,7 +59,7 @@ function view(){
  ${S.ld=='addrs'?sk(56)+sk(56):`<div class="locs">${L.map((l,i)=>`<button id="l${i}" data-a="loc" data-i="${i}" aria-pressed="${a?.key==l.key}" ${S.ld?'disabled':''}><span class="lbl">${l.kind}</span><b>${l.label}</b><small class="soft">${l.line}</small></button>`).join('')}</div>`}
  ${S.err&&S.err.key!='em'?errBox():''}
  ${S.ld=='cov'?`<div class="box" aria-busy="true"><b>Checking if Swiggy delivers here…</b>${sk(18)}</div>`:''}
- ${c&&!S.ld?(c.n?`<div class="box good"><h3>✓ Swiggy delivers here</h3><p>${c.n} restaurants near ${esc(place())}, ${c.open} open now.</p><button class="main" id="cont" data-a="cont">Continue to today's vibe</button></div>`
+ ${c&&!S.ld?(c.n?`<div class="box good"><h3>✓ Swiggy delivers here</h3><p>${c.n} restaurants near ${esc(place())}, ${c.open} open now.</p>${a.addressId?(a.kind=='Saved on Swiggy'&&!(S.addrs||[]).some(x=>x.id==a.addressId)?'<p>✓ Saved to your Swiggy account as “Vibe Cart pickup”.</p>':''):addrForm()}<button class="main" id="cont" data-a="cont">Continue to today's vibe</button></div>`
  :`<div class="box warn"><h3>Swiggy doesn't deliver here yet</h3><p><code>search_restaurants</code> found 0 restaurants for ${esc(place())}.</p>
  <p><b>The demand is there:</b> thousands of students live on this campus and travel to the nearest town to eat out. <span class="prop">Sample</span></p>
  <p><b>Hub and spoke:</b> make the main gate a spoke. Riders from the nearest hub town bring batched orders to one drop point, so a single trip serves many orders. <span class="prop">Proposed</span></p>
@@ -56,8 +73,8 @@ page({title:'Log in',lead:'Verify you\'re a student and choose where your food s
   verify:()=>{if(!/^\d{4}$/.test(S.code))return;S.student={email:S.email.trim(),college:S.col.name,verified:true};S.st='pass';S.address=null;loadAddrs();return 1},
   loc:i=>{const l=locs()[i];S.address=l;S.err=null;if(!S.cov[l.key])checkCov(l)},wl:()=>{S.wait[S.address.key]=true},
   kota:()=>{S.address=locs().find(l=>l.key==CLUSTER.key);if(!S.cov[CLUSTER.key])checkCov(S.address)},
-  cont:toMain,skip:toMain},
- input:t=>{if(t.id=='em')S.email=t.value;if(t.id=='code'){t.value=t.value.replace(/\D/g,'').slice(0,4);S.code=t.value;$('#verify').disabled=!/^\d{4}$/.test(S.code)}},
+  cont:toMain,skip:toMain,saveA:()=>{saveAddr()}},
+ input:t=>{const F={na:'name',ph:'phone',fa:'full',ci:'city',pin:'pin'};if(F[t.id]){if(t.id=='ph'||t.id=='pin')t.value=t.value.replace(/\D/g,'');NEWA()[F[t.id]]=t.value;return}if(t.id=='em')S.email=t.value;if(t.id=='code'){t.value=t.value.replace(/\D/g,'').slice(0,4);S.code=t.value;$('#verify').disabled=!/^\d{4}$/.test(S.code)}},
  back:()=>{if(S.st=='code')S.st='email';else if(S.st=='pass'){S.st='code';S.student=null;S.address=null}else return toMain()},
  retry:k=>{if(k=='addrs')loadAddrs();else if(k=='cov'&&S.address)checkCov(S.address);else draw()},
  restart:()=>go('login.html'),

@@ -1,0 +1,19 @@
+{
+  "_sample": "Invented sample offers in the shape of Swiggy MCP's fetch_food_coupons response. Not real Swiggy coupons. Demo mode works out 'applicable' from _demo.rules (minimum item total) and applies the discount itself.",
+  "_demo": { "rules": { "CAMPUS20": { "flat": 20, "min": 99 }, "TRYNEW15": { "pct": 0.15, "max": 40, "min": 199 } } },
+  "success": true,
+  "data": {
+    "status_message": "Offers for this cart",
+    "coupon_sections": [
+      {
+        "title": "Available offers",
+        "type": "AVAILABLE",
+        "coupons": [
+          { "id": "CAMPUS20", "applicable": true, "title": "₹20 off", "subtitle": "On item total of ₹99 or more", "description": "Sample offer", "ribbon_text": "Sample", "terms_and_conditions": null },
+          { "id": "TRYNEW15", "applicable": false, "title": "15% off up to ₹40", "subtitle": "On item total of ₹199 or more", "description": "Sample offer", "ribbon_text": "Sample", "terms_and_conditions": null }
+        ]
+      }
+    ],
+    "summary": { "total_coupons": 2, "applicable_coupons": 1, "sections_count": 1, "filter_applied": "COD only" }
+  }
+}

@@ -21,11 +21,11 @@ Everything works offline in demo mode with sample data; nothing is charged and n
 
 | Page | What happens | Swiggy MCP tools |
 |---|---|---|
-| `login.html` | College email → 4-digit code → Student Pass. Pick where the food should come; coverage check; waitlist if Swiggy doesn't deliver there. Optional: **Skip for now**. | `get_addresses`, `search_restaurants` |
-| `index.html` | **Starts here.** Type how you feel ("exam tomorrow, it's raining, I'm broke") and/or pick a vibe. Then swipe up to 8 **main dishes** from one restaurant at a time. The **restaurant chip ▾** above the card opens a sheet of other restaurants for the mood (rating, delivery time, a dish to try); after 3 No swipes in a row a banner suggests one, and the last card offers the next restaurant. Each card shows "Ordered by N people near you this week", a neighbour's comment and "Free delivery till 8 pm". **I'm good to go** ends swiping any time. Then **three ready-made carts**: **Safe** (what you said yes to, plus what you've ordered before from that restaurant), **Stretch** (one yes or past order, plus something new) and **Wild** (one yes, everything else new to you, preferably from another restaurant). Each item is labelled *You said yes*, *You ordered this before* or *New for you*. Each cart comes from one restaurant and is filled with more of its allowed dishes (a drink or side first) until it's close to, but not over, your budget at the default free-delivery slot; a bar shows how much of the budget it uses. **Reshuffle** changes Stretch and Wild, up to 3 times. Or build your own from your picks below. | `search_restaurants`, `get_restaurant_menu` ×4, `get_food_orders` |
+| `login.html` | College email → 4-digit code → Student Pass. Pick where the food should come; coverage check; waitlist if Swiggy doesn't deliver there. A campus point or student cluster can be **saved to your Swiggy account** (name, phone, address, PIN), so the cart and a real order have an address ID. Optional: **Skip for now**. | `get_addresses`, `search_restaurants`, `create_address` |
+| `index.html` | **Starts here.** Type how you feel ("exam tomorrow, it's raining, I'm broke") and/or pick a vibe. Then swipe up to 8 **main dishes** from one restaurant at a time. The **restaurant chip ▾** above the card opens a sheet of other restaurants for the mood (rating, delivery time, a dish to try); after 3 No swipes in a row a banner suggests one, and the last card offers the next restaurant. Each card shows "Ordered by N people near you this week", a neighbour's comment and "Free delivery till 8 pm". **I'm good to go** ends swiping any time. Then **three ready-made carts**: **Safe** (what you said yes to, plus what you've ordered before from that restaurant), **Stretch** (one yes or past order, plus something new) and **Wild** (one yes, everything else new to you, preferably from another restaurant). Each item is labelled *You said yes*, *You ordered this before* or *New for you*. Each cart comes from one restaurant and is filled with more of its allowed dishes (a drink or side first) until it's close to, but not over, your budget at the default free-delivery slot; a bar shows how much of the budget it uses. **Reshuffle** changes Stretch and Wild, up to 3 times. Or build your own from your picks below. | `search_restaurants`, `search_menu` (dishes that match the vibe, across restaurants: those restaurants come first and those dishes rank higher), `get_restaurant_menu` ×4, `get_food_orders` |
 | `pricing.html` | **Separate module for the judges.** The delivery pricing model: interactive histogram, cost breakdown, formula. Not part of the student's flow. | `get_food_cart` gives the solo fee in the real app |
-| `checkout.html` | Your mains go into a real Swiggy cart, and the side or drink that goes best with each is **already added** (boondi raita with aloo paratha), with **Remove** next to it, but only if it still fits your budget: when you build your own cart and the budget is already used up, nothing is added for you. **Also goes well** always lists up to 4 more items (matches first, then other sides, drinks and mains from that restaurant), for every cart, whether or not the budget is used up. Delivery slot: free till 8 pm; after 8 pm a lower delivery charge (e.g. ₹12 instead of ₹35). Under each slot, **"N in pool"** shows how many orders share that ride, yours included (sample counts in `SLOTS`, `assets/app.js`). The student sees only the charge; the pricing model behind it is in its own module (below). Then the bill before and after, with an **Over budget** or **Under budget** tag beside the amount to pay (compared with the budget picked on the first screen, per person), and payment choices: **Cash on delivery**, **UPI**, **Swiggy Money**, from the methods Swiggy offers for that cart. | `update_food_cart`, `get_food_cart` (and `place_food_order` in live mode only, see below) |
-| `done.html` | Confirmation ticket, time taken, money saved, and "How Swiggy MCP powers this". | `track_food_order` for a real order only |
+| `checkout.html` | Your mains go into a real Swiggy cart, and the side or drink that goes best with each is **already added** (boondi raita with aloo paratha), with **Remove** next to it, but only if it still fits your budget: when you build your own cart and the budget is already used up, nothing is added for you. **Also goes well** always lists up to 4 more items (matches first, then other sides, drinks and mains from that restaurant), for every cart, whether or not the budget is used up. Delivery slot: free till 8 pm; after 8 pm a lower delivery charge (e.g. ₹12 instead of ₹35). Under each slot, **"N in pool"** shows how many orders share that ride, yours included (sample counts in `SLOTS`, `assets/app.js`). The student sees only the charge; the pricing model behind it is in its own module (below). Then the bill before and after, with an **Over budget** or **Under budget** tag beside the amount to pay (compared with the budget picked on the first screen, per person), and payment choices: **Cash on delivery**, **UPI**, **Swiggy Money**, from the methods Swiggy offers for that cart. | `flush_food_cart` (when the restaurant changes, and on Restart or Try another vibe if nothing was ordered), `update_food_cart`, `get_food_cart`, `fetch_food_coupons` (offers for the cart, cash-on-delivery only) → `apply_food_coupon` (tap **Apply**), `get_payment_options` (payment choices). In live mode only: `place_food_order`, and if placing fails, `get_food_orders` to check whether the order went through before saying it failed |
+| `done.html` | Confirmation ticket, time taken, money saved, and "How Swiggy MCP powers this". | For a real order only: `get_food_order_details`, `track_food_order` and `get_food_delivery_status` (live ETA), no faster than every 10 seconds or Swiggy's `pollIntervalSec` |
 
 The pages share `assets/app.css` and `assets/app.js`, and pass state (vibe, dishes, cart, MCP panel log) through the browser's `localStorage`.
 
@@ -48,6 +48,8 @@ vibe-cart/
     get_restaurant_menu.<restaurantId>.json   x4 (900104 is invented sample data)
     get_food_orders.json     invented order history (11 orders) used for "Your usual" and the carts
     get_food_cart.json       sample bill (delivery fee) used to price the demo cart
+    fetch_food_coupons.json  invented sample offers (not real Swiggy coupons) and the rules demo mode uses to apply them
+    get_payment_options.json sample payment methods (cash, UPI apps)
     place_food_order.json, track_food_order.json   reference shapes only; demo never calls them
   server/                    live mode only
     server.js                signs in to Swiggy MCP and exposes one REST route per tool
@@ -56,6 +58,20 @@ vibe-cart/
     embed-fixtures.mjs       writes fixtures/ into assets/fixtures.js
     package.json, .env.example
 ```
+
+## Swiggy MCP tools used
+
+The app uses 16 of the 20 tools on Swiggy's Food MCP server. In demo mode `search_menu` searches the sample menus, and cart, coupon and address calls are simulated.
+
+| Step | Tools |
+|---|---|
+| Address and coverage | `get_addresses`, `search_restaurants`, `create_address` |
+| Dishes for the vibe | `search_restaurants`, `search_menu`, `get_restaurant_menu`, `get_food_orders` |
+| Cart and bill | `flush_food_cart`, `update_food_cart`, `get_food_cart` |
+| Offers and payment | `fetch_food_coupons`, `apply_food_coupon`, `get_payment_options` |
+| Real order (live mode, off by default) | `place_food_order`, `get_food_orders`, `get_food_order_details`, `track_food_order`, `get_food_delivery_status` |
+
+Not used: `delete_address`, `check_payment_status` and `confirm_order` (real orders here are cash on delivery only, so there is no online payment to check or confirm), and `report_error`.
 
 ## Demo mode (the default, always works)
 

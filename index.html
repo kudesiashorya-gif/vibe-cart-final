@@ -15,7 +15,7 @@
 <script>
 // Main page: how you feel (free text) and/or today's vibe → swipe main dishes, one restaurant at a time
 // (the chip above the card switches restaurant) → pick your mains → checkout.html adds what goes with them.
-// Swiggy MCP: search_restaurants → get_restaurant_menu ×4, get_food_orders (your usuals).
+// Swiggy MCP: search_restaurants + search_menu (dishes for the vibe, across restaurants) → get_restaurant_menu ×4, get_food_orders (your usuals).
 {
 const D=i=>S.D[i];
 
@@ -44,7 +44,7 @@ function moodLine(){const m=S.mood;if(!m)return '';
 // ---- scoring ----
 const has=(d,s)=>s.split(' ').filter(x=>x&&d.tags.includes(x)).length;
 const friends=d=>S.grp?F.filter(f=>has(d,f[1])).length:0;
-const score=d=>2*has(d,vtags())+d.cnt/40+friends(d)*.8+(d.past?1:0);
+const score=d=>2*has(d,vtags())+d.cnt/40+friends(d)*.8+(d.past?1:0)+(d.hit?1.5:0); // d.hit: search_menu matched it to the vibe
 const avail=r=>S.D.filter(d=>d.r==r&&d.role=='main'&&fits(d)&&each(d.p)<=S.bud);
 const fit=r=>{const a=avail(r).filter(d=>!S.seen[d.id]).map(score).sort((x,y)=>y-x).slice(0,3);return a.length?a.reduce((x,y)=>x+y,0)/a.length:-1};
 const best=r=>avail(r).sort((a,b)=>score(b)-score(a))[0];
@@ -89,10 +89,15 @@ const loadDeck=()=>task('deck',async alive=>{
  if(mode=='live'&&S.feel.trim()){S.aiBusy=1;draw();await aiMood();S.aiBusy=0;if(!alive())return;if(S.mood?.by!='ai')S.mood=readMood(S.feel)||null}
  applyMood();if(S.v==null&&!S.mood?.tags.length)fail('We couldn\'t tell a mood from that. Add a few words, or pick a vibe.');
  const r=await swiggy.searchRestaurants(S.address,vquery(),'deck');if(!alive())return;
- const top=rank(r.data.restaurants).slice(0,4);if(!top.length)fail(`No restaurants are open near ${place()} right now. Try again later.`);
+ // search_menu finds dishes for the vibe across restaurants: restaurants with matching dishes come first, and those dishes rank higher in the deck
+ let hits=[];try{const sm=await swiggy.searchMenu(S.address,vquery(),diet()==0);hits=sm.data.items||[]}catch{} // a bonus: if it fails, the deck still works
+ if(!alive())return;
+ const hitR=new Set(hits.map(i=>String(i.restaurant_id))),hitI=new Set(hits.map(i=>String(i.menu_item_id||i.id)));
+ const ranked=rank(r.data.restaurants),top=[...ranked.filter(x=>hitR.has(String(x.id))),...ranked.filter(x=>!hitR.has(String(x.id)))].slice(0,4);
+ if(!top.length)fail(`No restaurants are open near ${place()} right now. Try again later.`);
  const ms=await Promise.all(top.map(x=>swiggy.getMenu(S.address,x)));if(!alive())return;
  const had=await pastDishes();if(!alive())return;
- const nd=[];ms.forEach((m,ri)=>menuItems(m.data).filter(([it])=>usable(it)).forEach(([it,cat])=>nd.push({...toDish(it,ri,nd.length,cat),past:had[it.id]||0})));
+ const nd=[];ms.forEach((m,ri)=>menuItems(m.data).filter(([it])=>usable(it)).forEach(([it,cat])=>nd.push({...toDish(it,ri,nd.length,cat),past:had[it.id]||0,hit:hitI.has(String(it.id))})));
  S.R=top.map(x=>esc(x.name));S.D=nd;S.rs=top.map(x=>({id:String(x.id),name:x.name,rating:x.avgRating||null,eta:x.deliveryTimeRange||(x.deliveryTimeMinutes?x.deliveryTimeMinutes+' min':''),km:x.distanceKm??null}));
  S.seen={};S.hist=[];S.nudgeOff={};S.deckFor=S.address.key;
  S.cr=top.map((_,i)=>i).sort((a,b)=>fit(b)-fit(a)+(a-b)*.3)[0]; // start at the best fit for the mood, nudged towards Swiggy's own ranking
