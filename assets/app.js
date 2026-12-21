@@ -2,7 +2,7 @@
 // State is kept in localStorage, so it carries from one page to the next. Live mode talks to server/server.js.
 const $=s=>document.querySelector(s),GST=.05,DECK=8;
 // Survey results: add [number, what it means] pairs here and they show in the side column.
-const SURVEY=[/* ['68%','of students said too many choices slow them down'] */];
+const SURVEY=[['77%','feel confused by the number of choices (79 BITS students)'],['82%','often face a small order fee'],['38%','last gave up on an order because of extra fees, the top reason'],['66%','who gave up blamed fees or indecision'],['71%','would or might collect from a campus gate to pay less']];
 // Delivery slots: [time, free delivery?, orders already in the slot (sample)]. Till 8 pm delivery is free (proposed).
 // Later slots are priced by the pricing model in assets/pricing.js (the server's /api/delivery in live mode).
 const SLOTS=[['7:30 pm',true,0],['8 pm',true,0],['9 pm',false,4],['10 pm',false,1]];
