@@ -190,13 +190,13 @@ function shell(lead){document.body.insertAdjacentHTML('afterbegin',`<div class="
   <dl class="log" id="log"></dl><dl class="log survey" id="survey" hidden></dl>
   <section class="mcp" id="mcp" aria-labelledby="mcpT"><header><h2 id="mcpT">Swiggy MCP calls</h2><button class="x" id="mcpX">Close</button></header><ol id="mcpList" aria-live="polite"></ol></section>
   <small>Student concept, not an official Swiggy product. Demo mode uses sample data shaped like Swiggy MCP responses. Student Pass, free delivery till 8 pm, and neighbourhood order counts and comments are our proposals.</small></div></section>
- <main class="phone" aria-label="Vibe Cart app"><div class="top"><span class="tt"><b>Vibe Cart</b><span class="chip" id="chip">Demo data</span></span><button id="mcpBtn" aria-controls="mcp" aria-expanded="false">MCP</button><button id="back">Back</button><button id="restart">Restart</button></div>
+ <main class="phone" aria-label="Vibe Cart app"><div class="top"><span class="tt"><b>Vibe Cart</b><button class="chip" id="chip" type="button">Demo data</button></span><button id="mcpBtn" aria-controls="mcp" aria-expanded="false">MCP</button><button id="back">Back</button><button id="restart">Restart</button></div>
   <div class="prog" id="prog" aria-hidden="true"></div><div id="scr" aria-live="polite"></div></main></div>`)}
 function side(){const rows=P.log?P.log():[['Student Pass',S.student?esc(S.student.college):'Not verified'],['Delivering to',esc(place())],['Time to decide',secs()]];
  $('#log').innerHTML=rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}
 function draw(top){const f=document.activeElement?.id,scr=$('#scr');scr.innerHTML=P.view();
  $('#prog').innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<=P.step()?'on':''}"></i>`).join('');
- $('#back').disabled=!!S.ld||!!P.noBack?.();const ch=$('#chip');ch.textContent=mode=='live'?'Live Swiggy':S.fallback?'Demo data (fallback)':'Demo data';ch.className='chip'+(mode=='live'?' live':'');
+ $('#back').disabled=!!S.ld||!!P.noBack?.();const ch=$('#chip');ch.textContent=(mode=='live'?'Live Swiggy':S.fallback?'Demo data (fallback)':'Demo data')+' ⇄';ch.className='chip'+(mode=='live'?' live':'');ch.title=ch.ariaLabel=mode=='live'?'Using live Swiggy data. Switch to demo data':'Using demo data. Switch to live Swiggy data';ch.disabled=!!S.ld;
  if(top)scr.scrollTop=0;if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true});side();P.after?.();save()}
 async function task(key,fn,top){const g=gen;S.ld=key;S.err=null;S.last=key;draw();
  try{await fn(()=>g===gen)}catch(e){if(g===gen)S.err={key,msg:e.message||String(e)}}
@@ -208,6 +208,16 @@ function page(cfg){P=cfg;P.AA={...COMMON,...cfg.A};document.title='Vibe Cart: '+
  if(!page.wired){page.wired=1;shell(cfg.lead);wire()}else{$('#lead').innerHTML=cfg.lead;sheet(false)}
  cfg.start?.();if(P!==cfg)return; // start() went to another page
  draw(1);panel();getStatus()}
+// The ⇄ chip at the top switches between live Swiggy data and the sample data in fixtures/, at any time.
+// Data from the two modes can't be mixed (different restaurants, menus and cart), so the switch keeps your Student Pass,
+// vibe, mood text, budget and diet, clears restaurants, dishes, carts and the bill, and goes back to the vibe screen
+// (or stays on the login page). Leaving live mode empties the Swiggy cart this app filled, if nothing was ordered.
+function switchMode(){if(S.ld)return;gen++;
+ if(mode=='live'&&S.cartRest&&!S.paid?.real)swiggy.flushCart().catch(()=>{});
+ mode=mode=='live'?'demo':'live';S.fallback=false;S.live=null;S.err=null;
+ Object.assign(S,{R:[],D:[],rs:[],deck:[],i:0,sw:{},seen:{},hist:[],sel:{},carts3:null,choice:null,bill:null,cartRest:null,cov:{},wait:{},addrs:null,defAddr:null,address:null,newAddr:null,order:null,track:null,eta:null,details:null,paid:null,conf:false,ack:false,s:1,t0:0,t1:0});
+ try{const u=new URL(location.href);if(mode=='live')u.searchParams.set('mode','live');else u.searchParams.delete('mode');history.replaceState(null,'',u)}catch{}
+ save();if(P.title=='Log in'){P.start?.();draw(1);getStatus()}else go('index.html')}
 // Event wiring, done once. Handlers always use the current page's config P.
 function wire(){const scr=$('#scr'),act=(n,i)=>P.AA[n]?.(i);
  scr.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(P.click?.(b))return;const q=P,r=act(b.dataset.a,+b.dataset.i);if(r!=='nav'&&P===q)draw(r===1)});
@@ -218,6 +228,7 @@ function wire(){const scr=$('#scr'),act=(n,i)=>P.AA[n]?.(i);
  $('#back').onclick=()=>{if(S.ld)return;S.err=null;const q=P,r=P.back?.();if(r!=='nav'&&P===q)draw(1)};
  $('#restart').onclick=()=>{gen++;if(mode=='live'&&S.cartRest&&!S.paid?.real)swiggy.flushCart().catch(()=>{}); // empty the Swiggy cart this app filled
  const keep={mode,fallback:S.fallback};S={...blank(),...keep,ld:'',err:null,live:S.live};save();P.restart?P.restart():go('index.html')};
+ $('#chip').onclick=switchMode;
  $('#mcpBtn').onclick=()=>sheet(!document.body.classList.contains('sheet'));$('#mcpX').onclick=()=>{sheet(false);$('#mcpBtn').focus()};
  addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('sheet'))return sheet(false);P.key?.(e)});
  addEventListener('hashchange',()=>{const k=location.hash.slice(1)||'index';if(window.VC_PAGES?.[k]&&k!=cur)go(k)});

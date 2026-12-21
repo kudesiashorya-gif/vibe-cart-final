@@ -103,7 +103,9 @@ Optional, for Claude reading the mood text: run `ant auth login` once (or `expor
 2. Click **Sign in to Swiggy**. Swiggy's own page asks for your phone number and an OTP.
 3. Come back and click **I've signed in**. Pick one of your saved Swiggy addresses: the cart and bill need one.
 
-From then on the panel badges read **Live**. The token stays in the server's memory: it is never written to disk, never logged and never sent to the browser.
+From then on the panel badges read **Live**.
+
+**Switch to demo data at any time:** tap the **Live Swiggy ⇄** chip under the app name (it turns into **Demo data ⇄**; tap again to go back to live). The sample data in `fixtures/` takes over. Your Student Pass, vibe, mood text, budget and diet stay; restaurants, dishes, carts and the bill are cleared, because live and sample data can't be mixed, and you go back to the vibe screen (or stay on the login page). Leaving live mode also empties the Swiggy cart the app filled, unless you placed a real order. The token stays in the server's memory: it is never written to disk, never logged and never sent to the browser.
 
 **Real orders are off.** To turn them on, start the server with `ALLOW_REAL_ORDERS=true npm start`. Even then:
 
