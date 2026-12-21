@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vibe Cart</title>
-<meta name="claude:search" content="Student concept for ordering food on Swiggy: describe how you feel or pick today's vibe, then swipe through main dishes from one restaurant at a time, with a restaurant chip to switch, how many people nearby ordered each dish, a neighbour's comment and free delivery till 8 pm. Stop any time with I'm good to go. A side panel logs each Swiggy MCP tool call. Sample data; not an official Swiggy product.">
+<meta name="claude:search" content="Student concept for ordering food on Swiggy: describe how you feel or pick today's vibe, then swipe through main dishes from one restaurant at a time, with a restaurant chip to switch, how many people nearby ordered each dish, a neighbour's comment and free delivery till 8 pm. Stop any time with I'm good to go, then choose one of three ready-made carts: Safe, Stretch or Wild. A side panel logs each Swiggy MCP tool call. Sample data; not an official Swiggy product.">
 <link rel="stylesheet" href="assets/app.css">
 <script>{const p={'#login':'login.html','#checkout':'checkout.html','#done':'done.html'}[location.hash];if(p)location.replace(p)}</script>
 </head>
@@ -75,7 +75,8 @@ function endCard(){const s=suggest();
  ${liked().length?'':'<button id="endback" data-a="tovibe">Change the vibe</button>'}</div></article>`}
 
 // ---- past orders: which menu items you ordered before (get_food_orders). A bonus; if it can't be read, it's skipped ----
-async function pastDishes(){const id=S.address?.addressId||S.defAddr,n={};if(!id)return n;
+async function pastDishes(){const id=S.address?.addressId||S.defAddr||(mode=='demo'?'demo-address':null),n={}; // demo: the sample history works for any address
+if(!id)return n;
  try{const r=await swiggy.pastOrders(id);for(const o of r.data.orders||[]){if(o.isActiveOrder)continue;
   const ids=new Set((o.actions||[]).flatMap(a=>a.reorderMeta?.orderItems||[]).map(i=>String(i.menu_item_id||i.item_id||'')).filter(Boolean));ids.forEach(i=>n[i]=(n[i]||0)+1)}}catch{}
  return n}
@@ -103,7 +104,7 @@ let busy=false;
 const liked=()=>[...new Set(S.hist.filter(h=>h[1]=='y').map(h=>h[0]))];
 const passStreak=()=>{let n=0;for(let k=S.hist.length-1;k>=0&&S.hist[k][1]=='n'&&D(S.hist[k][0]).r==S.cr;k--)n++;return n};
 const nudge=()=>S.i<S.deck.length&&passStreak()>=3&&!S.nudgeOff[S.cr]?suggest():undefined;
-function finish(){S.s=3;S.rsOpen=false;S.t1=S.t1||Date.now();const l=liked(),here=l.filter(i=>D(i).r==S.cr);S.sel={};
+function finish(){S.s=3;S.rsOpen=false;S.t1=S.t1||Date.now();S.reroll=0;S.reLeft=3;S.carts3=buildCarts();const l=liked(),here=l.filter(i=>D(i).r==S.cr);S.sel={};
  (here.length?here:l.length?l.filter(i=>D(i).r==D(l[0]).r):[fallback()[0]]).forEach(i=>S.sel[i]=1)}
 function swipe(a){if(S.s!=2||busy||S.i>=S.deck.length)return;const c=$('.topc');if(!c)return;busy=true;c.classList.remove('drag');const st=c.querySelector('.stamp.'+a);if(st)st.style.opacity=1;
  c.style.transform=a=='u'?'translateY(-120%)':`translateX(${a=='y'?130:-130}%) rotate(${a=='y'?14:-14}deg)`;
@@ -126,6 +127,63 @@ function bsheet(){const list=[S.cr,...others()];
 // ---- your picks. Swiggy delivers from one restaurant per order, so picks are grouped by restaurant ----
 const fallback=()=>{const pass=new Set(S.hist.filter(h=>h[1]=='n').map(h=>h[0])),rest=S.deck.filter(i=>!pass.has(i));return (rest.length?rest:S.deck).slice().sort((a,b)=>score(D(b))-score(D(a))).slice(0,3)};
 function groups(){const l=liked(),list=l.length?l:fallback(),g={};list.forEach(i=>(g[D(i).r]=g[D(i).r]||[]).push(i));return {g:Object.entries(g),liked:!!l.length}}
+// ---- Safe, Stretch and Wild: three ready-made carts, each from one restaurant (one restaurant per Swiggy order).
+// Safe is built from what you said yes to; Stretch is a dish you haven't tried yet; Wild is a surprise from another restaurant.
+// Each gets the side or drink that goes best with it, if it still fits the budget. Passed dishes never come back.
+const CN=['Safe','Stretch','Wild'],CT=['What you said yes to, plus what you usually order','Part familiar, part new','One yes, everything else new'];
+// What a cart costs each person at checkout's default slot (free delivery till 8 pm): food + GST + platform fee
+// (no platform fee with a Student Pass). Carts are filled up to, never past, the budget chosen on the first screen.
+const cartCost=headCost;
+const inBud=ids=>cartCost(ids)<=S.bud;
+// Add dishes allowed for this cart until the budget is nearly used: a kind of dish not in the cart yet first (a drink,
+// a side), then whatever fills the gap best. At most 6 dishes, and no more than 3 mains.
+function fill(ids,allowed,pref){for(let n=0;ids.length<6&&n<6;n++){const left=S.bud-cartCost(ids),roles=ids.map(i=>D(i).role);
+  const c=allowed.filter(d=>!ids.includes(d.id)&&inBud([...ids,d.id])&&!(d.role=='main'&&roles.filter(r=>r=='main').length>=3));if(!c.length)break;
+  const z=d=>(roles.includes(d.role)?0:3)+(pref?pref(d):0)+2*Math.min(1,d.p/Math.max(left,1))+(d.role=='main'?-.5:0);
+  ids.push(c.sort((a,b)=>z(b)-z(a))[0].id)}return ids}
+// Safe: a yes, plus things you've ordered before from that restaurant (get_food_orders).
+// Stretch: one yes or past order, plus something new. Wild: one yes, and everything else new to you.
+// One restaurant per cart (one restaurant per Swiggy order), within budget, never a dish you passed on.
+function buildCarts(){const yes=new Set(liked().length?liked():fallback()),no=new Set(S.hist.filter(h=>h[1]!='y').map(h=>h[0])),j=()=>S.reroll?Math.random()*3:0;
+ const ok=d=>fits(d)&&!no.has(d.id)&&each(d.p)<=S.bud,isNew=d=>!yes.has(d.id)&&!d.past,pastAt=r=>S.D.filter(d=>d.r==r&&d.past&&ok(d));
+ const top=(list,f)=>list.map(d=>({d,z:f(d)})).sort((a,b)=>b.z-a.z).map(x=>x.d);
+ const grow=(ids,cands,max)=>{for(const d of cands){if(ids.length>=max)break;if(!ids.includes(d.id)&&inBud([...ids,d.id]))ids.push(d.id)}return ids};
+ const cart=(m,ids)=>{const mains=ids.filter(i=>D(i).role=='main'),adds=ids.filter(i=>D(i).role!='main');return {m,r:D(ids[0]).r,mains,adds,ids:[...mains,...adds]}};
+ const yesM=[...yes].map(D).filter(d=>d.role=='main'&&ok(d));if(!yesM.length)return [];
+ const out=[];
+ // Safe
+ const sa=top(yesM,d=>score(d)+(d.past?6:0)+(pastAt(d.r).length?4:0))[0],sIds=[sa.id];
+ grow(sIds,top(pastAt(sa.r),d=>d.past*3+(d.role!='main'?2:0)),3);
+ grow(sIds,[...yesM.filter(d=>d.r==sa.r),...pairs(sa)],sIds.length>1?3:2);
+ fill(sIds,S.D.filter(d=>d.r==sa.r&&ok(d)),d=>(yes.has(d.id)||d.past?4:0)+(pairs(sa).includes(d)?1.5:0));out.push(cart(0,sIds));
+ // Stretch
+ const fam=S.D.filter(d=>d.role=='main'&&ok(d)&&(yes.has(d.id)||d.past));
+ const same=(a,b)=>a.length==b.length&&a.every(i=>b.includes(i));
+ for(const st of top(fam,d=>score(d)+(d.id==sa.id?-8:0)+(d.past&&!yes.has(d.id)?2:0)+j())){
+  const ids=[st.id],nw=S.D.filter(d=>d.r==st.r&&ok(d)&&isNew(d)&&!sIds.includes(d.id));
+  grow(ids,[...top(pairs(st).filter(d=>isNew(d)&&!sIds.includes(d.id)),()=>j()),...top(pairs(st).filter(isNew),()=>j()),...top(nw.filter(d=>d.role=='main'),d=>score(d)+j())],2);
+  if(ids.length>1&&!same(ids,sIds)){fill(ids,S.D.filter(d=>d.r==st.r&&ok(d)&&!sIds.includes(d.id)),d=>(isNew(d)?1:1.2)+(pairs(st).includes(d)?1.5:0)+j()*.3);out.push(cart(1,ids));break}}
+ // Wild
+ const used=out.flatMap(c=>c.ids);
+ const wa=top(yesM,d=>(d.r!=sa.r?4:0)+(used.includes(d.id)?-6:0)+has(d,vtags())+Math.random()*2+j())[0];
+ const wIds=[wa.id],wn=S.D.filter(d=>d.r==wa.r&&ok(d)&&isNew(d)&&!used.includes(d.id));
+ grow(wIds,top(wn.filter(d=>d.role!='main'),d=>(S.seen[d.id]?0:1)+Math.random()*2+j()),2);
+ grow(wIds,top(wn.filter(d=>d.role!='main'||!S.seen[d.id]),d=>has(d,vtags())+Math.random()*2+j()),3);
+ fill(wIds,wn,d=>has(d,vtags())+(S.seen[d.id]?0:1)+Math.random()+j()*.3);if(wIds.length>1)out.push(cart(2,wIds));
+ return out}
+const why=(c,i)=>{const y=S.hist.some(h=>h[0]==i&&h[1]=='y'),p=D(i).past;return (y?'<span class="why y">You said yes</span>':'')+(p?'<span class="why p">You ordered this before</span>':'')+(y||p?'':'<span class="why n">New for you</span>')};
+const cartTotal=c=>c.ids.reduce((x,i)=>x+D(i).p,0)*people();
+const takeCart=k=>{const c=S.carts3?.[k];if(!c)return;S.choice={key:'',r:c.r,mains:c.mains.slice(),ids:c.ids.slice(),adds:c.adds.slice(),n:nearby(D(c.mains[0])),cart:CN[c.m]};
+ S.t1=S.t1||Date.now();S.bill=null;S.paid=null;S.order=null;S.track=null;S.conf=false;S.ack=false;S.pay=null;S.slot=0;go('checkout.html');return 'nav'};
+function cartsView(){const cs=S.carts3||[];if(!cs.length)return '';
+ return `<h2>Three carts, ready to go</h2><p class="soft">Built from your yes swipes and what you've ordered before, one restaurant each. Pick one, or build your own below.</p>
+ ${cs.map((c,k)=>{const m=D(c.mains[0]);return `<article class="cart pick c3"><header style="background:${m.g}">${art(m)}<div><span class="ctag c${c.m}">${CN[c.m]}</span><small>${CT[c.m]}</small></div></header>
+ <div class="in"><b>${S.R[c.r]}</b><div class="items">${c.ids.map(i=>{const d=D(i);return `<div class="it"><span>${people()>1?'4 × ':''}${d.n}<small class="soft">${why(c,i)} ${dd(d)}</small></span><b>₹${d.p*people()}</b></div>`}).join('')}</div>
+ <p class="row tot"><span>Food${S.grp?' for 4':''}</span><span>₹${cartTotal(c)}</span></p><div class="bud"><i style="width:${Math.min(100,cartCost(c.ids)/S.bud*100)}%"></i></div><small class="soft">About ₹${Math.round(cartCost(c.ids))} of your ₹${S.bud} budget${S.grp?' per person':''}, with fees</small><small class="soft">Delivery free till 8 pm <span class="prop">Proposed</span></small>
+ <button class="main" id="ck${k}" data-a="cart" data-i="${k}">Choose ${CN[c.m]}</button></div></article>`}).join('')}
+ <button id="reroll" data-a="reroll" ${S.reLeft>0?'':'disabled'}>${S.reLeft>0?`Reshuffle Stretch and Wild (${S.reLeft} left)`:'No reshuffles left'}</button>
+ <h2 class="own">Or build your own</h2>`}
+
 const choose=r=>{const mains=Object.keys(S.sel).map(Number).filter(i=>S.sel[i]&&D(i).r==r);if(!mains.length)return;
  S.choice={key:'',r,mains,ids:mains,adds:null,n:nearby(D(mains[0]))};S.t1=S.t1||Date.now();S.bill=null;S.paid=null;S.order=null;S.track=null;S.conf=false;S.ack=false;S.pay=null;S.slot=0;go('checkout.html');return 'nav'};
 
@@ -148,7 +206,7 @@ function view(){
  <div class="acts two"><button id="undo" data-a="undo" ${S.i?'':'disabled'}>Undo</button><button id="done" class="${n?'main':''}" data-a="done" ${n?'':'disabled'}>${n?`I'm good to go (${n})`:'I\'m good to go'}</button></div>
  ${S.rsOpen?bsheet():''}`}
  const {g,liked:lk}=groups(),many=g.length>1;
- return `<h2>${lk?'Your picks':'Closest to your vibe'}</h2><p class="soft">${lk?'Keep the ones you want. We\'ll add what goes well with them at checkout.':'You passed on everything, so here are the nearest matches. Or deal new dishes.'}</p>
+ return cartsView()+`<h3 class="${S.carts3?.length?'sub2':'h2'}">${lk?'Your picks':'Closest to your vibe'}</h3><p class="soft">${lk?'Keep the ones you want. We\'ll add what goes well with them at checkout.':'You passed on everything, so here are the nearest matches. Or deal new dishes.'}</p>
  ${many?'<div class="box"><b>These come from different restaurants.</b><p>Swiggy delivers one restaurant per order, so order from one of them.</p></div>':''}
  ${g.map(([r,ids])=>{const on=ids.filter(i=>S.sel[i]),p=on.reduce((x,i)=>x+D(i).p,0)*people();return `<article class="cart pick"><header style="background:${D(ids[0]).g}">${art(D(ids[0]))}<div><h3>${S.R[r]}</h3><small>${ids.length} dish${ids.length==1?'':'es'} you liked</small></div></header>
  <div class="in">${ids.map(i=>{const d=D(i);return `<label class="it chk"><input type="checkbox" id="s${i}" data-sel="${i}" ${S.sel[i]?'checked':''}><span><b>${people()>1?'4 × ':''}${d.n}</b><small class="soft">${dd(d)}${d.past?' · your usual':''}</small><small class="soft">${goes(d)}</small></span><b>₹${d.p*people()}</b></label>`}).join('')}
@@ -156,12 +214,13 @@ function view(){
  ${on.length?`<button class="main" id="pk${r}" data-a="pick" data-i="${r}">${many?`Order from ${S.R[r]}`:'Continue to checkout'}</button>`:`<button id="sw${r}" data-a="pickr" data-i="${r}">Switch to ${S.R[r]}</button>`}</div></article>`}).join('')}
  <button id="more" data-a="more">Keep swiping</button>`}
 
-page({title:'Today\'s vibe',lead:'Say how you feel or pick a vibe, then swipe through main dishes, one restaurant at a time: how many people near you ordered each one, what they said, and free delivery till 8 pm. Stop whenever you\'re ready.',
+page({title:'Today\'s vibe',lead:'Say how you feel or pick a vibe, then swipe through main dishes, one restaurant at a time: how many people near you ordered each one, what they said, and free delivery till 8 pm. Stop whenever you\'re ready, then choose from three ready-made carts: Safe, Stretch and Wild.',
  step:()=>S.s,view,
  A:{v:i=>{S.v=S.v===i?null:i;if(S.v==3)S.bud=150},g:i=>{S.grp=!!i},d:i=>{S.diet=i},
   go:()=>{loadDeck()},
   undo:()=>{if(S.i&&!busy&&S.hist.length&&S.hist.at(-1)[0]==S.deck[S.i-1]){S.hist.pop();S.i--}},
-  done:()=>{if(liked().length&&!busy){finish();return 1}},pick:r=>choose(r),
+  done:()=>{if(liked().length&&!busy){finish();return 1}},pick:r=>choose(r),cart:k=>takeCart(k),
+  reroll:()=>{if(S.reLeft>0){S.reLeft--;S.reroll=1;const safe=S.carts3?.[0];const nw=buildCarts();if(safe&&nw[0])nw[0]=safe;S.carts3=nw}},
   pickr:r=>{S.sel={};groups().g.find(([k])=>+k==r)[1].forEach(i=>S.sel[i]=1)},
   rsheet:()=>{S.rsOpen=!S.rsOpen},rclose:()=>{S.rsOpen=false;setTimeout(()=>$('#rchip')?.focus())},
   switch:r=>{switchTo(r);return 1},nudgeX:()=>{S.nudgeOff[S.cr]=1},tovibe:()=>{S.s=1;S.rsOpen=false;return 1},
@@ -176,7 +235,7 @@ page({title:'Today\'s vibe',lead:'Say how you feel or pick a vibe, then swipe th
  retry:k=>{if(k=='deck')loadDeck();else draw()},
  log:()=>{const n=k=>S.hist.filter(h=>h[1]==k).map(h=>D(h[0])?.n).join(', ')||'Nothing yet';return [['Delivering to',esc(place())],['Mood',S.D.length||S.feel?esc(vname()):'Not set'],['Time taken',secs()],['Said yes to',n('y')],['Passed on',n('n')]]},
  after:()=>{if(S.s==2){drag();if(S.rsOpen)$('#bsX')?.focus()}},
- start:()=>{if(!S.address)S.address={...CLUSTER,kind:'Student cluster'};S.sel=S.sel||{};S.hist=S.hist||[];S.nudgeOff=S.nudgeOff||{};
+ start:()=>{if(S.s==3&&!(S.carts3||[]).every(c=>c.ids.every(i=>S.D[i])))S.carts3=null;if(S.s==3&&!S.carts3&&S.D.length)S.carts3=buildCarts();if(!S.address)S.address={...CLUSTER,kind:'Student cluster'};S.sel=S.sel||{};S.hist=S.hist||[];S.nudgeOff=S.nudgeOff||{};
   if(![1,2,3].includes(S.s)||!S.D.length||!S.deck.length||!ready()||S.deckFor!=S.address.key||!S.rs[S.cr]||S.deck.some(i=>typeof i!='number'||!S.D[i]))S.s=1}});
 }
 </script>

@@ -4,8 +4,10 @@ const $=s=>document.querySelector(s),GST=.05,DECK=8;
 // Survey results: add [number, what it means] pairs here and they show in the side column.
 const SURVEY=[/* ['68%','of students said too many choices slow them down'] */];
 // Delivery slots: [time, free delivery?, orders already in the slot (sample)]. Till 8 pm delivery is free (proposed).
+// The orders already in each slot are shown under it as the size of that delivery pool.
 // Later slots are priced by the pricing model in assets/pricing.js (the server's /api/delivery in live mode).
-const SLOTS=[['7:30 pm',true,0],['8 pm',true,0],['9 pm',false,4],['10 pm',false,1]];
+const SLOTS=[['7:30 pm',true,12],['8 pm',true,7],['9 pm',false,4],['10 pm',false,1]];
+const poolLine=i=>`${SLOTS[i][2]+1} in pool`; // orders sharing that ride, yours included
 const slotOrders=i=>Math.min(VCPricing.DEF.cap,SLOTS[i][2]+1); // orders in the slot, yours included
 const slotFee=(i,solo)=>SLOTS[i][1]?0:VCPricing.poolFee(slotOrders(i),solo);
 // ---------- vibes, friends, colleges ----------
@@ -69,7 +71,7 @@ const KEY='vibecart.v2';
 const blank=()=>({mode:'demo',fallback:false,mcp:[],
  st:'email',email:'',code:'',col:null,student:null,addrs:null,defAddr:null,address:null,cov:{},wait:{},          // login.html
  s:1,v:null,diet:0,nut:false,bud:200,grp:false,R:[],D:[],rs:[],deck:[],i:0,sw:{},seen:{},hist:[],sel:{},cr:0,feel:'',mood:null,rsOpen:false,nudgeOff:{},t0:0,t1:0,choice:null,   // index.html
- bill:null,slot:0,pay:null,conf:false,ack:false,paid:null,order:null,track:null,trackAt:0});                        // checkout + done
+ carts3:null,reLeft:3,reroll:0,bill:null,slot:0,pay:null,conf:false,ack:false,paid:null,order:null,track:null,trackAt:0});                        // checkout + done
 let S=(()=>{try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return blank()}})();
 S.ld='';S.err=null;S.live=null;
 const qs=new URLSearchParams(location.search);
@@ -208,4 +210,6 @@ function pairs(m){const al=S.D.filter(d=>d.r==m.r&&d.role!='main'&&fits(d)),rule
  for(const k of rule?rule[1]:[]){const re=new RegExp(k,'i');for(const d of al)if(re.test(d.n)&&!out.includes(d))out.push(d)}
  for(const role of ['drink','side']){const d=al.find(x=>x.role==role&&!out.includes(x));if(d)out.push(d)}
  return out.slice(0,4)}
+// What a set of dishes costs each person at checkout's default slot (free delivery till 8 pm): food + GST + platform fee.
+const headCost=ids=>{const it=ids.reduce((x,i)=>x+S.D[i].p,0)*people(),pf=S.student?0:(FX.get_food_cart?._demo?.platformFee??10);return (it+Math.round(it*GST)+pf)/people()};
 const nearby=d=>35+hash(d.sid+':'+d.r)%220; // "ordered by N people near you": sample data for a proposed feature

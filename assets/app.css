@@ -131,3 +131,14 @@ textarea:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
 .rest:disabled{cursor:default}
 .rest.now{opacity:1;border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .rest.now small.soft{color:var(--acc);font-weight:700}
+
+/* Safe, Stretch and Wild carts, and the pool size under each delivery slot */
+.ctag{display:inline-block;font:800 13px/1 Figtree,system-ui,sans-serif;border-radius:99px;padding:5px 10px;background:#0c7a52;color:#fff;justify-self:start}.ctag.c1{background:#fff;color:#02060c}.ctag.c2{background:#02060c;color:#fff}
+.c3 header div{display:grid;gap:4px;padding-block:8px}.c3 header small{font-weight:700}.c3 .it{grid-template-columns:1fr auto}
+#scr h2.own{font-size:22px;margin-top:10px}.sub2{font-size:18px;color:var(--soft);margin:0}#scr h3.h2{font-size:27px}
+.slots small.pq{font-size:11px;font-weight:500;color:var(--soft)}
+.cart header .ctag{display:table;margin:3px 0}
+.why{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 6px;margin-right:6px}.why.y{background:var(--peach);color:var(--acc)}.why.p{background:light-dark(#e3f4ec,#173b2c);color:var(--teal)}.why.n{background:var(--line);color:var(--ink)}
+.items .it span.why{display:inline-block;margin-bottom:2px}
+.bt{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap}.bt.under{background:light-dark(#e3f4ec,#173b2c);color:var(--teal)}.bt.over{background:var(--red);color:#fff}
+.bud{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bud i{display:block;height:100%;background:var(--teal)}
