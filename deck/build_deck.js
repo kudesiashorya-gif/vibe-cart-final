@@ -10,9 +10,9 @@ const TEAM = "Team ____"; // TODO: team name
 // accent2 = text on the slide background, accent1 = orange highlight.
 const STYLES = {
   white: { bg: "FFFFFF", card: "F3F3F3", onBg: "1C1C1C", bar: "C9C9C9" },
-  dark: { bg: "17171A", card: "FFFFFF", onBg: "FFFFFF", bar: "D9D9D9" },
+  dark: { bg: "17171A", card: "F6EFE4", onBg: "FFFFFF", bar: "D3CABD" },
 };
-const STYLE = process.env.STYLE || "white";
+const STYLE = process.env.STYLE || "dark";
 const P = STYLES[STYLE];
 const HEX = { orange: "FF5200", dark: "1C1C1C", grey: "6B6B6B", bar: P.bar };
 const THEME = {
