@@ -1,0 +1,251 @@
+1
+00:00:00,500 --> 00:00:01,900
+This is Vibe Cart.
+
+2
+00:00:02,100 --> 00:00:04,360
+It takes a student from, what do I eat, to a full
+
+3
+00:00:04,360 --> 00:00:06,620
+cart, starting with how they feel.
+
+4
+00:00:06,820 --> 00:00:09,790
+It solves three problems. First, too many choices.
+
+5
+00:00:09,990 --> 00:00:12,110
+Second, small orders cost too much.
+
+6
+00:00:12,400 --> 00:00:14,870
+In our sample bill, a ₹50 Maggi becomes ₹98 after delivery and
+
+7
+00:00:14,870 --> 00:00:17,340
+fees.
+
+8
+00:00:17,600 --> 00:00:20,010
+And third, delivery apps don't know you're a student.
+
+9
+00:00:20,500 --> 00:00:23,380
+So she starts by verifying her college email.
+
+10
+00:00:26,100 --> 00:00:29,285
+That unlocks a Student Pass. Our proposal for zero platform fee, and
+
+11
+00:00:29,285 --> 00:00:32,470
+free delivery till 8 PM.
+
+12
+00:00:32,670 --> 00:00:36,020
+Her saved address comes in through Swiggy's MCP tools.
+
+13
+00:00:36,220 --> 00:00:38,545
+Every call shows up on the left, using sample data in the
+
+14
+00:00:38,545 --> 00:00:40,870
+same format.
+
+15
+00:00:41,600 --> 00:00:45,460
+She picks her hostel on campus, and restaurant search comes back empty.
+
+16
+00:00:45,800 --> 00:00:48,220
+In our sample data, Swiggy doesn't deliver there.
+
+17
+00:00:48,500 --> 00:00:50,970
+Instead of a dead end, we capture that demand on a waitlist,
+
+18
+00:00:50,970 --> 00:00:53,440
+and propose hub and spoke.
+
+19
+00:00:54,100 --> 00:00:57,000
+One rider brings a batch of orders to the campus gate.
+
+20
+00:00:57,200 --> 00:00:59,070
+For the full journey, we switch to Kota, a student cluster that's
+
+21
+00:00:59,070 --> 00:01:00,940
+covered.
+
+22
+00:01:01,600 --> 00:01:04,745
+Now, no endless scrolling. She just says how she feels. Exam tomorrow,
+
+23
+00:01:04,745 --> 00:01:07,890
+it's pouring, and she's almost broke.
+
+24
+00:01:08,100 --> 00:01:11,945
+Vibe Cart reads that as late night, comfort, and cheap. The demo
+
+25
+00:01:11,945 --> 00:01:15,790
+uses word rules. In live mode, Claude reads the text.
+
+26
+00:01:16,300 --> 00:01:19,715
+One tap, and the app finds open restaurants, dishes that fit the
+
+27
+00:01:19,715 --> 00:01:23,130
+mood, four menus, and her past orders.
+
+28
+00:01:24,100 --> 00:01:26,385
+She sees one dish at a time, within budget, with how many
+
+29
+00:01:26,385 --> 00:01:28,670
+people nearby ordered it.
+
+30
+00:01:29,200 --> 00:01:31,250
+Swipe right for yes, left for no.
+
+31
+00:01:31,600 --> 00:01:33,830
+After three nos in a row, it notices, and suggests a better
+
+32
+00:01:33,830 --> 00:01:36,060
+match nearby.
+
+33
+00:01:36,260 --> 00:01:38,860
+Masala noodles, her usual? Yes. Aloo paratha? Also yes. And she's good
+
+34
+00:01:38,860 --> 00:01:41,460
+to go.
+
+35
+00:01:42,000 --> 00:01:44,290
+Her swipes become three ready-made carts.
+
+36
+00:01:44,490 --> 00:01:46,950
+Safe is what she liked, plus usuals.
+
+37
+00:01:47,150 --> 00:01:49,480
+Stretch mixes in something new. Wild is one yes, the rest a
+
+38
+00:01:49,480 --> 00:01:51,810
+surprise.
+
+39
+00:01:52,200 --> 00:01:56,100
+Each comes from one restaurant, within budget. She takes the Safe cart.
+
+40
+00:01:56,400 --> 00:01:59,060
+Her dishes go into a Swiggy cart, and the bill, offers, and
+
+41
+00:01:59,060 --> 00:02:01,720
+payment methods come back through MCP.
+
+42
+00:02:02,500 --> 00:02:04,390
+Till 8 PM, delivery is free.
+
+43
+00:02:05,000 --> 00:02:07,975
+After that, orders in one slot share a trip. So at 9,
+
+44
+00:02:07,975 --> 00:02:10,950
+she'd pay ₹12, not ₹35.
+
+45
+00:02:11,700 --> 00:02:16,620
+Here's the pricing model. Order alone, and delivery is ₹35.
+
+46
+00:02:16,820 --> 00:02:21,340
+Five sharing, ₹12. A full rider of ten, just ₹9.
+
+47
+00:02:21,540 --> 00:02:24,140
+The price never goes up when someone joins.
+
+48
+00:02:24,340 --> 00:02:26,290
+These are simulated numbers.
+
+49
+00:02:26,900 --> 00:02:28,290
+She keeps the free slot.
+
+50
+00:02:28,500 --> 00:02:31,460
+The Student Pass removes the platform fee, so she saves ₹45 on
+
+51
+00:02:31,460 --> 00:02:34,420
+a ₹208 bill.
+
+52
+00:02:34,620 --> 00:02:37,080
+She picks UPI, pays, and she's done.
+
+53
+00:02:37,280 --> 00:02:40,230
+First card to full cart, 23 seconds.
+
+54
+00:02:40,430 --> 00:02:43,200
+And in demo mode, no real order is placed.
+
+55
+00:02:43,400 --> 00:02:45,990
+So, what's real, and what's proposed? Green rows map to Swiggy's MCP
+
+56
+00:02:45,990 --> 00:02:48,580
+Food tools.
+
+57
+00:02:49,100 --> 00:02:51,210
+The code uses 16 of the 20.
+
+58
+00:02:51,500 --> 00:02:53,460
+Orange rows are our proposals.
+
+59
+00:02:53,660 --> 00:02:58,740
+The Student Pass, shared delivery pricing, neighbourhood signals, and the campus waitlist.
+
+60
+00:02:58,940 --> 00:03:01,345
+The demo runs end to end today, and a live mode is
+
+61
+00:03:01,345 --> 00:03:03,750
+built to connect to Swiggy's server.
+
+62
+00:03:03,950 --> 00:03:04,840
+Vibe Cart.
+
+63
+00:03:05,040 --> 00:03:07,240
+Say how you feel. Swipe. Eat.
