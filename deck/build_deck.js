@@ -105,34 +105,46 @@ function label(slide, text, x, y, w, name) {
     {
       problem: "Too many choices",
       fix: "Start from a mood, not a menu",
-      detail: [{ text: "Type \"exam tomorrow, I'm broke\" and get " }, { text: "at most 8 dishes", options: { bold: true, color: C.accent1 } }, { text: " within budget. Swipe yes or no." }],
+      detail: [{ text: "Type how you feel, get " }, { text: "at most 8 dishes", options: { bold: true, color: C.accent1 } }, { text: " within budget, swipe yes or no." }],
     },
     {
       problem: "Fees on small orders",
       fix: "Free delivery till 8 pm, shared delivery after",
-      detail: [{ text: "Orders in one slot share a rider: " }, { text: "₹35 alone → ₹12 at 9 pm → ₹9 with a full rider", options: { bold: true, color: C.accent1 } }],
+      detail: [{ text: "One shared rider per slot: " }, { text: "₹35 alone → ₹12 at 9 pm → ₹9 when full", options: { bold: true, color: C.accent1 } }],
     },
     {
       problem: "Not seen as students",
       fix: "Student Pass",
-      detail: [{ text: "College email + 4-digit code. " }, { text: "No platform fee", options: { bold: true, color: C.accent1 } }, { text: ". Waitlist where Swiggy doesn't deliver yet." }],
+      detail: [{ text: "College email + 4-digit code. " }, { text: "No platform fee", options: { bold: true, color: C.accent1 } }, { text: ". Waitlist where there's no delivery." }],
     },
   ];
   rows.forEach((r, i) => {
-    const y = 2.4 + i * 1.35;
-    label(s, r.problem, 0.6, y, 7.6, `Problem ${i + 1}`);
-    T(s, r.fix, { x: 0.6, y: y + 0.36, w: 8.2, h: 0.42, fontSize: 21, bold: true, color: C.accent2, objectName: `Fix ${i + 1}` });
-    T(s, r.detail, { x: 0.6, y: y + 0.82, w: 8.6, h: 0.32, fontSize: 15, color: C.text2, valign: "top", objectName: `Detail ${i + 1}` });
+    const y = 2.45 + i * 1.4;
+    label(s, r.problem, 0.6, y, 7.0, `Problem ${i + 1}`);
+    T(s, r.fix, { x: 0.6, y: y + 0.34, w: 7.2, h: 0.42, fontSize: 20, bold: true, color: C.accent2, objectName: `Fix ${i + 1}` });
+    T(s, r.detail, { x: 0.6, y: y + 0.8, w: 7.5, h: 0.55, fontSize: 14, color: C.text2, valign: "top", objectName: `Detail ${i + 1}` });
   });
 
   T(s, [
     { text: "Built, not just drawn: ", options: { bold: true } },
-    { text: "a working prototype on 16 of Swiggy's 20 Food MCP tools: real menus, cart and bill." },
-  ], { x: 0.6, y: 6.75, w: 9.0, h: 0.4, fontSize: 13, color: C.background1, objectName: "Built note" });
+    { text: "a working prototype on 16 of Swiggy's 20 Food MCP tools." },
+  ], { x: 0.6, y: 6.85, w: 7.2, h: 0.3, fontSize: 13, color: C.background1, objectName: "Built note" });
 
-  // Phone: the swipe screen
-  const ph = 5.2, pw = ph * (1260 / 2403);
-  s.addImage({ path: IMG("p6-swipe-clean.png"), x: 12.73 - pw - 0.2, y: 1.95, w: pw, h: ph, altText: "Vibe Cart swipe screen: one dish card with Yes and No buttons", objectName: "Phone swipe" });
+  // Two phones: mood screen behind, swipe screen in front, with a zoomed copy of the app's mood box between them
+  const ph = 4.5, pw = ph * (1260 / 2403);
+  s.addImage({ path: IMG("p5-mood-clean.png"), x: 8.05, y: 2.6, w: pw, h: ph, altText: "Vibe Cart mood screen: type how you feel or pick a vibe", objectName: "Phone mood" });
+
+  const bx = 7.4, by = 3.95, bw = 2.85, bh = 1.95;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: bx, y: by, w: bw, h: bh, rectRadius: 0.14, fill: { color: "FFFFFF" }, line: { color: "0C7A52", width: 2.25 },
+    shadow: { type: "outer", color: "000000", opacity: 0.5, blur: 12, offset: 4, angle: 90 }, objectName: "Mood box" });
+  T(s, "Tell us how you feel", { x: bx + 0.18, y: by + 0.14, w: bw - 0.36, h: 0.25, fontSize: 11, bold: true, color: C.text2, objectName: "Mood box label" });
+  T(s, "Exam tomorrow, it's pouring and I'm almost broke", { x: bx + 0.18, y: by + 0.42, w: bw - 0.36, h: 0.8, fontSize: 16, color: C.text1, valign: "top", objectName: "Mood text" });
+  T(s, [
+    { text: "We understood", options: { color: C.text2, breakLine: true } },
+    { text: "Late night · Comfort · Cheap", options: { color: C.accent1, bold: true } },
+  ], { x: bx + 0.18, y: by + 1.3, w: bw - 0.3, h: 0.5, fontSize: 12, valign: "top", objectName: "Mood reading" });
+
+  s.addImage({ path: IMG("p6-swipe-clean.png"), x: 12.73 - pw, y: 2.2, w: pw, h: ph, altText: "Vibe Cart swipe screen: one dish card with Yes and No buttons", objectName: "Phone swipe" });
 
   s.addNotes("Proposed solution. Problem 1 (Q3 77% confused, Q4 42% >15 min): mood input read as late night / comfort / cheap; top 3 open restaurants, one main at a time, max 8 cards within budget and diet; side or drink auto-added at checkout. Problem 2 (Q2 82%, Q5 38%, Q6 78% <= Rs 20): free delivery for orders delivered by 8 pm (proposal); after 8 pm pooled slot to one campus point, price from the Vibe Cart pricing model: Rs 35 solo, Rs 12 at 9 pm slot, Rs 9 full rider. Problem 3 (observation, not in survey): Student Pass via college email + code, platform fee waived (proposal); waitlist where Swiggy doesn't deliver. Prototype uses 16 of the 20 Swiggy Food MCP tools.");
 }
