@@ -1,0 +1,109 @@
+{
+  "video": "../vibe-cart-demo.mp4",
+  "video_duration": 116.3,
+  "language": "en",
+  "audition_text": "Hi, I'm the voice of Vibe Cart. Let me show you how it works.",
+  "pronounce": {
+    "MCP": "M C P",
+    "UPI": "U P I"
+  },
+  "cast": {
+    "Narrator": {
+      "provider": "edge",
+      "voice": "en-IN-NeerjaNeural",
+      "rate": "+12%"
+    }
+  },
+  "segments": [
+    {
+      "start": 0.6,
+      "speaker": "Narrator",
+      "text": "Meet Vibe Cart, built for students."
+    },
+    {
+      "start": 5.0,
+      "speaker": "Narrator",
+      "text": "First, I verify with my college email. A four digit code, and I'm in."
+    },
+    {
+      "start": 14.3,
+      "speaker": "Narrator",
+      "text": "That's a Student Pass: no platform fee."
+    },
+    {
+      "start": 17.9,
+      "speaker": "Narrator",
+      "text": "My saved Swiggy addresses load, and the app checks coverage."
+    },
+    {
+      "start": 22.6,
+      "speaker": "Narrator",
+      "text": "Pilani: zero restaurants. I join the waitlist."
+    },
+    {
+      "start": 27.5,
+      "speaker": "Narrator",
+      "text": "Kota is a student hub Swiggy already serves. Let's order there."
+    },
+    {
+      "start": 33.6,
+      "speaker": "Narrator",
+      "text": "Now, I just say how I feel."
+    },
+    {
+      "start": 38.9,
+      "speaker": "Narrator",
+      "text": "It reads my mood: late night, comfort, cheap. Diet and budget are hard limits."
+    },
+    {
+      "start": 46.1,
+      "speaker": "Narrator",
+      "text": "Three ready carts, one restaurant each. Safe mixes my picks and usuals."
+    },
+    {
+      "start": 52.9,
+      "speaker": "Narrator",
+      "text": "Stretch is part familiar, part new."
+    },
+    {
+      "start": 57.4,
+      "speaker": "Narrator",
+      "text": "Wild is a surprise, still inside my budget. Not sure? Reshuffle. I'll go Safe."
+    },
+    {
+      "start": 68.0,
+      "speaker": "Narrator",
+      "text": "My order goes into a real Swiggy cart, with a side to match."
+    },
+    {
+      "start": 76.1,
+      "speaker": "Narrator",
+      "text": "Delivery is free till eight. After eight, students share a ride, so it costs less."
+    },
+    {
+      "start": 84.9,
+      "speaker": "Narrator",
+      "text": "Offers for this cart apply in one tap."
+    },
+    {
+      "start": 90.1,
+      "speaker": "Narrator",
+      "text": "I pay with UPI, from the options Swiggy offers."
+    },
+    {
+      "start": 95.9,
+      "speaker": "Narrator",
+      "text": "Order confirmed, and forty five rupees saved."
+    },
+    {
+      "start": 100.4,
+      "speaker": "Narrator",
+      "text": "Finally, this list shows what runs on Swiggy's real MCP tools, and what's our proposal."
+    },
+    {
+      "start": 109.7,
+      "speaker": "Narrator",
+      "text": "Less deciding. Cheaper delivery. Built for students."
+    }
+  ]
+}
